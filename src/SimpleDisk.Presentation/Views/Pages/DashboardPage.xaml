@@ -1,0 +1,368 @@
+<UserControl
+  x:Class="SimpleDisk.Presentation.Views.Pages.DashboardPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:vm="clr-namespace:SimpleDisk.Presentation.ViewModels"
+  d:DataContext="{d:DesignInstance Type=vm:DashboardViewModel}"
+  mc:Ignorable="d">
+
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+  </UserControl.Resources>
+
+  <StackPanel>
+    <!-- Page Header & Quick Actions -->
+    <Grid Margin="{StaticResource Margin.Bottom.24}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0">
+        <TextBlock
+          Style="{StaticResource PageHeaderTitleStyle}"
+          Text="{Binding Title}" />
+        <TextBlock
+          Style="{StaticResource PageHeaderDescriptionStyle}"
+          Text="{Binding Description}" />
+      </StackPanel>
+      <StackPanel
+        Grid.Column="1"
+        VerticalAlignment="Center"
+        Orientation="Horizontal">
+        <Button
+          Margin="{StaticResource Margin.Right.12}"
+          Command="{Binding ScanFolderCommand}"
+          Content="Scan Folder / Sandbox..."
+          Style="{StaticResource SecondaryButtonStyle}" />
+        <Button
+          Command="{Binding RefreshDashboardCommand}"
+          Content="Refresh Drives"
+          Style="{StaticResource SecondaryButtonStyle}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Live Summary Metric Cards -->
+    <ItemsControl
+      Margin="{StaticResource Margin.Bottom.24}"
+      ItemsSource="{Binding SummaryCards}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="4" Rows="1" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="{x:Type vm:DashboardMetricCard}">
+          <Border
+            Margin="0,0,16,0"
+            Style="{StaticResource InteractiveDashboardCardStyle}">
+            <StackPanel>
+              <Grid Margin="{StaticResource Margin.Bottom.12}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                  Grid.Column="0"
+                  VerticalAlignment="Center"
+                  Style="{StaticResource SecondaryBodyTextStyle}"
+                  Text="{Binding Label}" />
+                <Border
+                  Grid.Column="1"
+                  Background="{StaticResource Background.App}"
+                  BorderBrush="{StaticResource Border.Subtle}"
+                  BorderThickness="1"
+                  CornerRadius="{StaticResource Radius.Pill}"
+                  Padding="{StaticResource Padding.Pill}">
+                  <TextBlock
+                    Style="{StaticResource CaptionTextStyle}"
+                    Text="{Binding StatusTag}" />
+                </Border>
+              </Grid>
+
+              <TextBlock
+                Margin="{StaticResource Margin.Bottom.8}"
+                Style="{StaticResource MetricValueTextStyle}"
+                Text="{Binding Value}" />
+
+              <TextBlock
+                Style="{StaticResource CaptionTextStyle}"
+                Text="{Binding Subtitle}" />
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Inline Scan Progress / Session Result Banner -->
+    <Border
+      Margin="{StaticResource Margin.Bottom.24}"
+      Style="{StaticResource DashboardCardStyle}"
+      Visibility="{Binding HasScanBanner, Converter={StaticResource BoolToVis}}">
+      <StackPanel>
+        <Grid Margin="{StaticResource Margin.Bottom.12}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.4}">
+              <ui:SymbolIcon
+                Margin="{StaticResource Margin.Right.8}"
+                FontSize="20"
+                Foreground="{StaticResource Accent.Primary}"
+                Symbol="DataUsage24" />
+              <TextBlock
+                VerticalAlignment="Center"
+                Style="{StaticResource SectionTitleStyle}"
+                Text="{Binding ScanStatusTitle}" />
+              <Border
+                Margin="12,0,0,0"
+                Background="{StaticResource Background.App}"
+                BorderBrush="{StaticResource Status.Review}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource Radius.Pill}"
+                Padding="{StaticResource Padding.Pill}"
+                Visibility="{Binding IsPartialScanBanner, Converter={StaticResource BoolToVis}}">
+                <TextBlock
+                  Foreground="{StaticResource Status.Review}"
+                  Style="{StaticResource CaptionTextStyle}"
+                  Text="PARTIAL RESULTS" />
+              </Border>
+            </StackPanel>
+            <TextBlock
+              Style="{StaticResource SecondaryBodyTextStyle}"
+              Text="{Binding ScanStatusSubtitle}" />
+          </StackPanel>
+
+          <Button
+            Grid.Column="1"
+            VerticalAlignment="Top"
+            Command="{Binding CancelScanCommand}"
+            Content="Cancel Scan"
+            Style="{StaticResource SecondaryButtonStyle}"
+            Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
+        </Grid>
+
+        <ProgressBar
+          Height="6"
+          Margin="{StaticResource Margin.Bottom.12}"
+          Background="{StaticResource Background.App}"
+          Foreground="{StaticResource Accent.Primary}"
+          IsIndeterminate="{Binding IsScanning}"
+          Maximum="100"
+          Value="100" />
+
+        <Grid Margin="{StaticResource Margin.Bottom.8}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock
+            Grid.Column="0"
+            FontWeight="SemiBold"
+            Style="{StaticResource BodyTextStyle}"
+            Text="{Binding ScanCountersText}" />
+          <TextBlock
+            Grid.Column="1"
+            Margin="{StaticResource Margin.Right.16}"
+            Style="{StaticResource CaptionTextStyle}"
+            Text="{Binding ScanElapsedText}" />
+          <TextBlock
+            Grid.Column="2"
+            Style="{StaticResource CaptionTextStyle}"
+            Text="{Binding ScanErrorsText}" />
+        </Grid>
+
+        <TextBlock
+          Style="{StaticResource CaptionTextStyle}"
+          Text="{Binding ScanCurrentFolder}"
+          TextTrimming="CharacterEllipsis"
+          TextWrapping="NoWrap" />
+      </StackPanel>
+    </Border>
+
+    <!-- Connected Drives Section -->
+    <TextBlock
+      Margin="{StaticResource Margin.Bottom.16}"
+      Style="{StaticResource SectionTitleStyle}"
+      Text="Connected Drives" />
+
+    <ItemsControl
+      Margin="{StaticResource Margin.Bottom.24}"
+      ItemsSource="{Binding Drives}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="2" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="{x:Type vm:DriveCardViewModel}">
+          <Border
+            Margin="0,0,16,16"
+            Style="{StaticResource InteractiveDashboardCardStyle}">
+            <StackPanel>
+              <!-- Drive Header: Icon, Name, Letter, Badges -->
+              <Grid Margin="{StaticResource Margin.Bottom.12}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                  <ui:SymbolIcon
+                    Margin="{StaticResource Margin.Right.12}"
+                    FontSize="24"
+                    Foreground="{StaticResource Accent.Primary}"
+                    Symbol="HardDrive20" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock
+                      Style="{StaticResource SectionTitleStyle}"
+                      Text="{Binding DisplayLabel}" />
+                    <TextBlock
+                      Style="{StaticResource CaptionTextStyle}"
+                      Text="{Binding DriveLetter, StringFormat='Mount: {0}'}" />
+                  </StackPanel>
+                </StackPanel>
+
+                <StackPanel
+                  Grid.Column="1"
+                  VerticalAlignment="Top"
+                  Orientation="Horizontal">
+                  <!-- Analyze Only Badge (for Read-Only or BitLocker Locked drives) -->
+                  <Border
+                    Margin="{StaticResource Margin.Right.8}"
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Status.Review}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Pill}"
+                    Padding="{StaticResource Padding.Pill}"
+                    Visibility="{Binding IsAnalyzeOnly, Converter={StaticResource BoolToVis}}">
+                    <TextBlock
+                      Foreground="{StaticResource Status.Review}"
+                      Style="{StaticResource CaptionTextStyle}"
+                      Text="{Binding AnalyzeOnlyBadgeText}" />
+                  </Border>
+
+                  <!-- Drive Kind Badge -->
+                  <Border
+                    Margin="{StaticResource Margin.Right.8}"
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Pill}"
+                    Padding="{StaticResource Padding.Pill}">
+                    <TextBlock
+                      Style="{StaticResource CaptionTextStyle}"
+                      Text="{Binding KindBadge}" />
+                  </Border>
+
+                  <!-- FileSystem Badge -->
+                  <Border
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Pill}"
+                    Padding="{StaticResource Padding.Pill}">
+                    <TextBlock
+                      Style="{StaticResource CaptionTextStyle}"
+                      Text="{Binding FileSystemBadge}" />
+                  </Border>
+                </StackPanel>
+              </Grid>
+
+              <!-- Usage Bar -->
+              <ProgressBar
+                Height="8"
+                Margin="{StaticResource Margin.Bottom.8}"
+                Background="{StaticResource Background.App}"
+                Foreground="{StaticResource Accent.Primary}"
+                Maximum="100"
+                Minimum="0"
+                Value="{Binding UsagePercentage, Mode=OneWay}" />
+
+              <!-- Used & Free Space Text -->
+              <Grid Margin="{StaticResource Margin.Bottom.16}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                  Grid.Column="0"
+                  Style="{StaticResource BodyTextStyle}"
+                  Text="{Binding UsageSummary}" />
+                <TextBlock
+                  Grid.Column="1"
+                  Style="{StaticResource CaptionTextStyle}"
+                  Text="{Binding FreeSpaceSummary}" />
+              </Grid>
+
+              <!-- Footer: Volume Serial ID & Scan Action -->
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                  Grid.Column="0"
+                  VerticalAlignment="Center"
+                  Style="{StaticResource CaptionTextStyle}"
+                  Text="{Binding VolumeId, StringFormat='Volume ID: {0}'}" />
+                <Button
+                  Grid.Column="1"
+                  Command="{Binding DataContext.ScanDriveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                  CommandParameter="{Binding}"
+                  Content="Scan Drive"
+                  IsEnabled="{Binding CanScan}"
+                  Style="{StaticResource PrimaryButtonStyle}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Safety & Navigation Guidance Card -->
+    <Border Style="{StaticResource DashboardCardStyle}">
+      <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+        <StackPanel
+          Orientation="Horizontal"
+          Margin="{StaticResource Margin.Bottom.12}">
+          <ui:SymbolIcon
+            Margin="{StaticResource Margin.Right.12}"
+            FontSize="24"
+            Foreground="{StaticResource Status.Safe}"
+            Symbol="ShieldCheckmark24" />
+          <TextBlock
+            VerticalAlignment="Center"
+            Style="{StaticResource SectionTitleStyle}"
+            Text="{Binding EmptyStateTitle}" />
+        </StackPanel>
+
+        <TextBlock
+          Margin="{StaticResource Margin.Bottom.12}"
+          Style="{StaticResource SecondaryBodyTextStyle}"
+          Text="{Binding EmptyStateMessage}" />
+
+        <TextBlock
+          Margin="{StaticResource Margin.Bottom.24}"
+          Style="{StaticResource CaptionTextStyle}"
+          Text="{Binding EmptyStateHint}" />
+
+        <StackPanel Orientation="Horizontal">
+          <Button
+            Margin="{StaticResource Margin.Right.12}"
+            Command="{Binding OpenScanHistoryCommand}"
+            Content="View Scan History"
+            Style="{StaticResource SecondaryButtonStyle}" />
+          <Button
+            Command="{Binding OpenSettingsCommand}"
+            Content="Configure Settings"
+            Style="{StaticResource SecondaryButtonStyle}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

@@ -1,0 +1,144 @@
+<UserControl
+  x:Class="SimpleDisk.Presentation.Views.Pages.SettingsPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:vm="clr-namespace:SimpleDisk.Presentation.ViewModels"
+  d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
+  mc:Ignorable="d">
+
+  <StackPanel>
+    <!-- Page Header -->
+    <StackPanel Margin="{StaticResource Margin.Bottom.24}">
+      <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="{Binding Title}" />
+      <TextBlock Style="{StaticResource PageHeaderDescriptionStyle}" Text="{Binding Description}" />
+    </StackPanel>
+
+    <!-- Preferences Card -->
+    <Border
+      Margin="{StaticResource Margin.Bottom.24}"
+      Style="{StaticResource DashboardCardStyle}">
+      <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+        <TextBlock
+          Margin="{StaticResource Margin.Bottom.16}"
+          Style="{StaticResource SectionTitleStyle}"
+          Text="Application Preferences" />
+
+        <!-- Theme (Locked to Dark) -->
+        <Grid Margin="{StaticResource Margin.Bottom.16}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <TextBlock Style="{StaticResource BodyTextStyle}" Text="Appearance Theme" />
+            <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Charcoal dark palette is locked for v1." />
+          </StackPanel>
+          <Border
+            Grid.Column="1"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Center"
+            Background="{StaticResource Background.App}"
+            BorderBrush="{StaticResource Border.Subtle}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource Radius.Control}"
+            Padding="{StaticResource Padding.Button}">
+            <TextBlock
+              Style="{StaticResource BodyTextStyle}"
+              Text="{Binding Theme, StringFormat='{}{0} (Locked)'}" />
+          </Border>
+        </Grid>
+
+        <!-- Include Network Drives -->
+        <Grid Margin="{StaticResource Margin.Bottom.16}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <TextBlock Style="{StaticResource BodyTextStyle}" Text="Include Network Drives" />
+            <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Opt-in scan support for mapped network volumes." />
+          </StackPanel>
+          <CheckBox
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            Content="Allow scanning network drives"
+            Foreground="{StaticResource Text.Primary}"
+            IsChecked="{Binding IncludeNetworkDrives, Mode=TwoWay}" />
+        </Grid>
+
+        <!-- Large File Threshold -->
+        <Grid Margin="{StaticResource Margin.Bottom.24}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <TextBlock Style="{StaticResource BodyTextStyle}" Text="Large File Threshold (MB)" />
+            <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Minimum size in megabytes for Large Files view." />
+          </StackPanel>
+          <ComboBox
+            Grid.Column="1"
+            Width="180"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Center"
+            ItemsSource="{Binding ThresholdPresetsMb}"
+            SelectedItem="{Binding LargeFileThresholdMb, Mode=TwoWay}" />
+        </Grid>
+
+        <!-- Save / Reset Actions -->
+        <StackPanel
+          Orientation="Horizontal"
+          Margin="{StaticResource Margin.Bottom.12}">
+          <Button
+            Margin="{StaticResource Margin.Right.12}"
+            Command="{Binding SaveCommand}"
+            Content="Save Settings"
+            Style="{StaticResource PrimaryButtonStyle}" />
+          <Button
+            Command="{Binding ResetDefaultsCommand}"
+            Content="Reset to Defaults"
+            Style="{StaticResource SecondaryButtonStyle}" />
+        </StackPanel>
+
+        <TextBlock
+          Foreground="{StaticResource Status.Safe}"
+          Style="{StaticResource CaptionTextStyle}"
+          Text="{Binding StatusMessage}" />
+      </StackPanel>
+    </Border>
+
+    <!-- Empty State / Local Privacy & Diagnostics Card -->
+    <Border Style="{StaticResource DashboardCardStyle}">
+      <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+        <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.12}">
+          <ui:SymbolIcon
+            Margin="{StaticResource Margin.Right.12}"
+            FontSize="24"
+            Foreground="{StaticResource Accent.Primary}"
+            Symbol="ShieldCheckmark24" />
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" Text="{Binding EmptyStateTitle}" />
+        </StackPanel>
+
+        <TextBlock
+          Margin="{StaticResource Margin.Bottom.12}"
+          Style="{StaticResource SecondaryBodyTextStyle}"
+          Text="{Binding EmptyStateMessage}" />
+
+        <TextBlock
+          Margin="{StaticResource Margin.Bottom.16}"
+          Style="{StaticResource CaptionTextStyle}"
+          Text="{Binding EmptyStateHint}" />
+
+        <Button
+          HorizontalAlignment="Left"
+          Command="{Binding SimulateExceptionCommand}"
+          Content="Simulate Unhandled Exception (Log Test)"
+          Style="{StaticResource SecondaryButtonStyle}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>
+

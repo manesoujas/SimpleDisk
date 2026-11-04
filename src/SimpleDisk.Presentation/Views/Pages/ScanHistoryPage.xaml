@@ -1,0 +1,121 @@
+<UserControl
+  x:Class="SimpleDisk.Presentation.Views.Pages.ScanHistoryPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:vm="clr-namespace:SimpleDisk.Presentation.ViewModels"
+  d:DataContext="{d:DesignInstance Type=vm:ScanHistoryViewModel}"
+  mc:Ignorable="d">
+
+  <StackPanel>
+    <!-- Header -->
+    <Grid Margin="{StaticResource Margin.Bottom.24}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0">
+        <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="{Binding Title}" />
+        <TextBlock Style="{StaticResource PageHeaderDescriptionStyle}" Text="{Binding Description}" />
+      </StackPanel>
+      <Button
+        Grid.Column="1"
+        VerticalAlignment="Center"
+        Command="{Binding LoadHistoryCommand}"
+        Content="Refresh History"
+        Style="{StaticResource SecondaryButtonStyle}" />
+    </Grid>
+
+    <!-- Persisted Scan Records List -->
+    <ItemsControl
+      Margin="{StaticResource Margin.Bottom.24}"
+      ItemsSource="{Binding RecentScans}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="{x:Type vm:ScanHistoryItemViewModel}">
+          <Border
+            Margin="{StaticResource Margin.Bottom.12}"
+            Style="{StaticResource InteractiveDashboardCardStyle}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0">
+                <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.4}">
+                  <TextBlock
+                    Margin="{StaticResource Margin.Right.12}"
+                    Style="{StaticResource SectionTitleStyle}"
+                    Text="{Binding DriveDisplay}" />
+                  <Border
+                    Margin="{StaticResource Margin.Right.8}"
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Pill}"
+                    Padding="{StaticResource Padding.Pill}">
+                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding StatusText}" />
+                  </Border>
+                  <Border
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Pill}"
+                    Padding="{StaticResource Padding.Pill}">
+                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding FileSystem}" />
+                  </Border>
+                </StackPanel>
+
+                <TextBlock
+                  Margin="{StaticResource Margin.Bottom.4}"
+                  Style="{StaticResource BodyTextStyle}"
+                  Text="{Binding StatsText}" />
+
+                <TextBlock
+                  Style="{StaticResource CaptionTextStyle}"
+                  Text="{Binding VolumeId, StringFormat='Volume ID: {0}'}" />
+              </StackPanel>
+
+              <StackPanel
+                Grid.Column="1"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center">
+                <TextBlock
+                  HorizontalAlignment="Right"
+                  Margin="{StaticResource Margin.Bottom.4}"
+                  Style="{StaticResource BodyTextStyle}"
+                  Text="{Binding StartedLocalText}" />
+                <TextBlock
+                  HorizontalAlignment="Right"
+                  Margin="{StaticResource Margin.Bottom.4}"
+                  Style="{StaticResource CaptionTextStyle}"
+                  Text="{Binding DurationText, StringFormat='Duration: {0}'}" />
+                <TextBlock
+                  HorizontalAlignment="Right"
+                  Style="{StaticResource CaptionTextStyle}"
+                  Text="{Binding ErrorCountText}" />
+              </StackPanel>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Info / Empty State Card -->
+    <Border Style="{StaticResource DashboardCardStyle}">
+      <StackPanel MaxWidth="620" HorizontalAlignment="Left">
+        <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.12}">
+          <ui:SymbolIcon
+            Margin="{StaticResource Margin.Right.12}"
+            FontSize="24"
+            Foreground="{StaticResource Accent.Primary}"
+            Symbol="History24" />
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" Text="{Binding EmptyStateTitle}" />
+        </StackPanel>
+        <TextBlock Margin="{StaticResource Margin.Bottom.12}" Style="{StaticResource SecondaryBodyTextStyle}" Text="{Binding EmptyStateMessage}" />
+        <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding EmptyStateHint}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

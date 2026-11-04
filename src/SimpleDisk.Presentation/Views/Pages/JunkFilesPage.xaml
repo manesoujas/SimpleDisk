@@ -1,0 +1,29 @@
+<UserControl
+  x:Class="SimpleDisk.Presentation.Views.Pages.JunkFilesPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+  <StackPanel>
+    <StackPanel Margin="{StaticResource Margin.Bottom.24}">
+      <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="{Binding Title}" />
+      <TextBlock Style="{StaticResource PageHeaderDescriptionStyle}" Text="{Binding Description}" />
+    </StackPanel>
+
+    <Border Style="{StaticResource DashboardCardStyle}">
+      <StackPanel MaxWidth="620" HorizontalAlignment="Left">
+        <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.12}">
+          <ui:SymbolIcon
+            Margin="{StaticResource Margin.Right.12}"
+            FontSize="24"
+            Foreground="{StaticResource Accent.Primary}"
+            Symbol="Broom24" />
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" Text="{Binding EmptyStateTitle}" />
+        </StackPanel>
+        <TextBlock Margin="{StaticResource Margin.Bottom.12}" Style="{StaticResource SecondaryBodyTextStyle}" Text="{Binding EmptyStateMessage}" />
+        <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding EmptyStateHint}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>
+
