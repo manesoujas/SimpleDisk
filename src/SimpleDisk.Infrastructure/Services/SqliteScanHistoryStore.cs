@@ -96,3 +96,4 @@ public sealed class SqliteScanHistoryStore : IScanHistoryStore, IDisposable
         _initLock.Dispose();
     }
 }
+

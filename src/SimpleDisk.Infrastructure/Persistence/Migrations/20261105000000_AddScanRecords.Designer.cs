@@ -132,3 +132,4 @@ partial class AddScanRecords
 #pragma warning restore 612, 618
     }
 }
+

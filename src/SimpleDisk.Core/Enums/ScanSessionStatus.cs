@@ -12,3 +12,4 @@ public enum ScanSessionStatus
     DriveDisconnected = 4,
     Failed = 5
 }
+

@@ -36,3 +36,4 @@ public interface IScanService
     /// </summary>
     void CancelCurrentScan();
 }
+

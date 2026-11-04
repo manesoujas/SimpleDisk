@@ -116,3 +116,4 @@ public static class DriveCapabilityMapper
                !string.Equals(fileSystem, "ReFS", StringComparison.OrdinalIgnoreCase);
     }
 }
+

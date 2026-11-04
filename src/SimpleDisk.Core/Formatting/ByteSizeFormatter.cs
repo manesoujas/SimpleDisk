@@ -30,3 +30,4 @@ public static class ByteSizeFormatter
             : string.Create(CultureInfo.InvariantCulture, $"{value:F2} {Units[unitIndex]}");
     }
 }
+

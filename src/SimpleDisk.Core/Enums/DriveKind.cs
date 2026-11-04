@@ -11,3 +11,4 @@ public enum DriveKind
     Network = 3,
     Optical = 4
 }
+

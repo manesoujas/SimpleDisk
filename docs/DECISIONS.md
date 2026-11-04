@@ -17,3 +17,12 @@
    - `Win32VolumeInterop` uses source-generated `[LibraryImport("kernel32.dll")]` for `GetVolumeInformationW` to read the volume serial number (`XXXX-XXXX`) and volume flags (`FILE_SUPPORTS_HARD_LINKS`, `FILE_READ_ONLY_VOLUME`) without unsafe legacy P/Invoke marshaling overhead.
 4. **Adaptive Scanner Parallelism:**
    - `FileSystemScanner` partitions top-level directories across a bounded worker pool: max concurrency is capped at `2` for removable/external/network volumes to prevent head thrashing or USB controller saturation, and scaled up to `Math.Clamp(Environment.ProcessorCount / 2, 2, 6)` for internal SSDs.
+
+## Phase 3 — Storage Analysis and Large File Detection
+1. **$O(1)$ ExtensionId-to-Category Lookup (`FileCategoryMap.BuildExtensionIdLookup`):**
+   - Instead of performing string parsing or dictionary lookups for each of 1,000,000+ files during analysis, `FileCategoryMap` builds a flat `FileCategory[]` indexed by `ushort ExtensionId`. Analyzing 1M files requires only array indexing per file and completes in tens of milliseconds off the UI thread.
+2. **Bounded Min-Heaps (`PriorityQueue`) for Top Folders and Large Files:**
+   - `StorageAnalyzer` uses `PriorityQueue<TElement, long>` bounded to the requested top-K count so memory allocation stays $O(K)$ rather than sorting all 1M files.
+3. **Lazy Virtualized Folder Tree (`FolderTreeItemViewModel`):**
+   - Each folder node inserts a lightweight sentinel child (`IsPlaceholder`) if `Subfolders.Count > 0` and only instantiates child `FolderTreeItemViewModel` instances when expanded by the user, combined with `VirtualizingStackPanel.VirtualizationMode="Recycling"`.
+

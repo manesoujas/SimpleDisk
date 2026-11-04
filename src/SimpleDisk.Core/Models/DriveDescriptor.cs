@@ -48,3 +48,4 @@ public sealed record DriveDescriptor
         ? $"{Kind} Volume ({DriveLetter})"
         : $"{Label} ({DriveLetter})";
 }
+

@@ -51,3 +51,4 @@ public partial class AddScanRecords : Migration
             name: "ScanRecords");
     }
 }
+

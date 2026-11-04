@@ -45,3 +45,4 @@ public sealed class DriveCardViewModel
 
     public bool CanScan => !Drive.IsLocked;
 }
+

@@ -177,3 +177,4 @@ public sealed class WindowsDriveService : IDriveService, IDisposable
         return DriveCapabilityMapper.Map(snapshot);
     }
 }
+

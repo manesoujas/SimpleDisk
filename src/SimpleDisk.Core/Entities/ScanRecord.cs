@@ -36,3 +36,4 @@ public sealed class ScanRecord
 
     public int ErrorCount { get; set; }
 }
+

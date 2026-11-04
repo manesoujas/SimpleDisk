@@ -36,3 +36,4 @@
 - Detect capabilities (`IsWritable`, `IsReadOnly`, `IsLocked`, `HasRecycleBin`, `SupportsHardLinks`, `FileSystem`) rather than relying on `DriveType` alone.
 - Handle mid-scan disconnection gracefully (`DriveDisconnected` state with partial results preserved).
 - Skip reparse points/symlinks and never trigger cloud placeholder downloads (`RECALL_ON_DATA_ACCESS` / `OFFLINE`).
+

@@ -37,3 +37,4 @@ public readonly record struct FileRecord(
         return (attributes & cloudMask) != 0;
     }
 }
+

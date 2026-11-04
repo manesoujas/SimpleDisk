@@ -2,15 +2,436 @@
   x:Class="SimpleDisk.Presentation.Views.Pages.StorageAnalyzerPage"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+  xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:vm="clr-namespace:SimpleDisk.Presentation.ViewModels"
+  d:DataContext="{d:DesignInstance Type=vm:StorageAnalyzerViewModel}"
+  mc:Ignorable="d">
+
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+  </UserControl.Resources>
 
   <StackPanel>
-    <StackPanel Margin="{StaticResource Margin.Bottom.24}">
-      <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="{Binding Title}" />
-      <TextBlock Style="{StaticResource PageHeaderDescriptionStyle}" Text="{Binding Description}" />
+    <!-- Page Header -->
+    <Grid Margin="{StaticResource Margin.Bottom.24}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0">
+        <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="{Binding Title}" />
+        <TextBlock Style="{StaticResource PageHeaderDescriptionStyle}" Text="{Binding Description}" />
+      </StackPanel>
+      <Button
+        Grid.Column="1"
+        VerticalAlignment="Center"
+        Command="{Binding RefreshAnalysisCommand}"
+        Content="Refresh Analysis"
+        Style="{StaticResource SecondaryButtonStyle}"
+        Visibility="{Binding HasScanData, Converter={StaticResource BoolToVis}}" />
+    </Grid>
+
+    <!-- Main Analysis Content (Visible when a scan is available) -->
+    <StackPanel Visibility="{Binding HasScanData, Converter={StaticResource BoolToVis}}">
+      <!-- Active Scan Summary Banner -->
+      <Border
+        Margin="{StaticResource Margin.Bottom.24}"
+        Padding="{StaticResource Padding.CardCompact}"
+        Style="{StaticResource DashboardCardStyle}">
+        <StackPanel Orientation="Horizontal">
+          <ui:SymbolIcon
+            Margin="{StaticResource Margin.Right.12}"
+            FontSize="20"
+            Foreground="{StaticResource Accent.Primary}"
+            Symbol="HardDrive20" />
+          <TextBlock
+            VerticalAlignment="Center"
+            FontWeight="SemiBold"
+            Style="{StaticResource BodyTextStyle}"
+            Text="{Binding ScanSummaryHeader}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Row 1: LiveCharts2 Donut Chart (Space by Category) & Bar Chart (Top Folders) -->
+      <UniformGrid
+        Columns="2"
+        Margin="{StaticResource Margin.Bottom.24}">
+        <!-- Space by Category Donut Chart Card -->
+        <Border
+          Margin="0,0,12,0"
+          Style="{StaticResource DashboardCardStyle}">
+          <StackPanel>
+            <TextBlock
+              Margin="{StaticResource Margin.Bottom.16}"
+              Style="{StaticResource SectionTitleStyle}"
+              Text="Storage by Category" />
+
+            <lvc:PieChart
+              Height="220"
+              Margin="{StaticResource Margin.Bottom.16}"
+              Series="{Binding CategoryPieSeries}" />
+
+            <ItemsControl ItemsSource="{Binding CategoryLegendItems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,2,0,2">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="90" />
+                      <ColumnDefinition Width="65" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                      Grid.Column="0"
+                      Style="{StaticResource BodyTextStyle}"
+                      Text="{Binding DisplayName}" />
+                    <TextBlock
+                      Grid.Column="1"
+                      HorizontalAlignment="Right"
+                      Style="{StaticResource CaptionTextStyle}"
+                      Text="{Binding FileCount, StringFormat='{}{0:N0} files'}" />
+                    <TextBlock
+                      Grid.Column="2"
+                      HorizontalAlignment="Right"
+                      FontWeight="SemiBold"
+                      Style="{StaticResource CaptionTextStyle}"
+                      Text="{Binding PercentageOfTotal, StringFormat='{}{0:F1}%'}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Top Folders Bar Chart Card -->
+        <Border
+          Margin="12,0,0,0"
+          Style="{StaticResource DashboardCardStyle}">
+          <StackPanel>
+            <TextBlock
+              Margin="{StaticResource Margin.Bottom.16}"
+              Style="{StaticResource SectionTitleStyle}"
+              Text="Top Folders by Size (MB)" />
+
+            <lvc:CartesianChart
+              Height="220"
+              Margin="{StaticResource Margin.Bottom.16}"
+              Series="{Binding TopFoldersBarSeries}"
+              XAxes="{Binding TopFoldersXAxes}"
+              YAxes="{Binding TopFoldersYAxes}" />
+
+            <ItemsControl ItemsSource="{Binding TopFolders}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,2,0,2">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="95" />
+                      <ColumnDefinition Width="65" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                      Grid.Column="0"
+                      Style="{StaticResource BodyTextStyle}"
+                      Text="{Binding FolderName}"
+                      TextTrimming="CharacterEllipsis"
+                      TextWrapping="NoWrap" />
+                    <TextBlock
+                      Grid.Column="1"
+                      HorizontalAlignment="Right"
+                      Style="{StaticResource CaptionTextStyle}"
+                      Text="{Binding TotalFileCount, StringFormat='{}{0:N0} files'}" />
+                    <TextBlock
+                      Grid.Column="2"
+                      HorizontalAlignment="Right"
+                      FontWeight="SemiBold"
+                      Style="{StaticResource CaptionTextStyle}"
+                      Text="{Binding PercentageOfRoot, StringFormat='{}{0:F1}%'}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+
+      <!-- Row 2: Virtualized Lazy-Loaded Folder Explorer with Breadcrumbs -->
+      <Border
+        Margin="{StaticResource Margin.Bottom.24}"
+        Style="{StaticResource DashboardCardStyle}">
+        <StackPanel>
+          <Grid Margin="{StaticResource Margin.Bottom.12}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+              Grid.Column="0"
+              VerticalAlignment="Center"
+              Style="{StaticResource SectionTitleStyle}"
+              Text="Folder Explorer (Virtualized Lazy Tree)" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+              <Button
+                Margin="{StaticResource Margin.Right.8}"
+                Command="{Binding OpenSelectedFolderInExplorerCommand}"
+                Content="Open in Explorer"
+                Style="{StaticResource SecondaryButtonStyle}" />
+              <Button
+                Command="{Binding CopySelectedFolderPathCommand}"
+                Content="Copy Path"
+                Style="{StaticResource SecondaryButtonStyle}" />
+            </StackPanel>
+          </Grid>
+
+          <!-- Breadcrumb Navigation Bar -->
+          <Border
+            Margin="{StaticResource Margin.Bottom.12}"
+            Background="{StaticResource Background.App}"
+            BorderBrush="{StaticResource Border.Subtle}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource Radius.Control}"
+            Padding="8,6,8,6">
+            <ItemsControl ItemsSource="{Binding Breadcrumbs}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:BreadcrumbSegmentViewModel}">
+                  <StackPanel Orientation="Horizontal">
+                    <Button
+                      Margin="0,0,4,0"
+                      Padding="8,2,8,2"
+                      Command="{Binding DataContext.NavigateBreadcrumbCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      CommandParameter="{Binding}"
+                      Content="{Binding Name}"
+                      Style="{StaticResource SecondaryButtonStyle}" />
+                    <TextBlock
+                      Margin="0,0,4,0"
+                      VerticalAlignment="Center"
+                      Style="{StaticResource CaptionTextStyle}"
+                      Text="›" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+
+          <!-- Virtualized TreeView -->
+          <TreeView
+            x:Name="FolderExplorerTree"
+            Height="320"
+            Background="{StaticResource Background.App}"
+            BorderBrush="{StaticResource Border.Subtle}"
+            BorderThickness="1"
+            ItemsSource="{Binding RootFolderNodes}"
+            SelectedItemChanged="OnTreeViewSelectedItemChanged"
+            VirtualizingStackPanel.IsVirtualizing="True"
+            VirtualizingStackPanel.VirtualizationMode="Recycling">
+            <TreeView.ItemContainerStyle>
+              <Style TargetType="TreeViewItem">
+                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+                <Setter Property="Padding" Value="4,4,4,4" />
+              </Style>
+            </TreeView.ItemContainerStyle>
+            <TreeView.ItemTemplate>
+              <HierarchicalDataTemplate
+                DataType="{x:Type vm:FolderTreeItemViewModel}"
+                ItemsSource="{Binding Children}">
+                <Grid Width="720" Margin="4,2,4,2">
+                  <Grid.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem
+                        Command="{Binding PlacementTarget.Tag.OpenSelectedFolderInExplorerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                        CommandParameter="{Binding}"
+                        Header="Open in Explorer" />
+                      <MenuItem
+                        Command="{Binding PlacementTarget.Tag.CopySelectedFolderPathCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                        CommandParameter="{Binding}"
+                        Header="Copy Path" />
+                    </ContextMenu>
+                  </Grid.ContextMenu>
+                  <Grid.Tag>
+                    <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                  </Grid.Tag>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="120" />
+                    <ColumnDefinition Width="55" />
+                    <ColumnDefinition Width="100" />
+                    <ColumnDefinition Width="100" />
+                  </Grid.ColumnDefinitions>
+
+                  <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <ui:SymbolIcon
+                      Margin="{StaticResource Margin.Right.8}"
+                      FontSize="16"
+                      Foreground="{StaticResource Accent.Primary}"
+                      Symbol="Folder24" />
+                    <TextBlock
+                      VerticalAlignment="Center"
+                      Style="{StaticResource BodyTextStyle}"
+                      Text="{Binding Name}"
+                      TextTrimming="CharacterEllipsis"
+                      TextWrapping="NoWrap" />
+                  </StackPanel>
+
+                  <ProgressBar
+                    Grid.Column="1"
+                    Height="6"
+                    Margin="8,0,8,0"
+                    VerticalAlignment="Center"
+                    Background="{StaticResource Background.Card}"
+                    Foreground="{StaticResource Accent.Primary}"
+                    Maximum="100"
+                    Minimum="0"
+                    Value="{Binding PercentageOfParent, Mode=OneWay}" />
+
+                  <TextBlock
+                    Grid.Column="2"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource CaptionTextStyle}"
+                    Text="{Binding PercentageText}" />
+
+                  <TextBlock
+                    Grid.Column="3"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    FontWeight="SemiBold"
+                    Style="{StaticResource BodyTextStyle}"
+                    Text="{Binding FormattedSize}" />
+
+                  <TextBlock
+                    Grid.Column="4"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource CaptionTextStyle}"
+                    Text="{Binding FileCountText}" />
+                </Grid>
+              </HierarchicalDataTemplate>
+            </TreeView.ItemTemplate>
+          </TreeView>
+        </StackPanel>
+      </Border>
+
+      <!-- Row 3: File Age Buckets & Top Extensions -->
+      <UniformGrid Columns="2">
+        <!-- File Age Buckets Card -->
+        <Border
+          Margin="0,0,12,0"
+          Style="{StaticResource DashboardCardStyle}">
+          <StackPanel>
+            <TextBlock
+              Margin="{StaticResource Margin.Bottom.8}"
+              Style="{StaticResource SectionTitleStyle}"
+              Text="Storage by File Age" />
+            <TextBlock
+              Margin="{StaticResource Margin.Bottom.16}"
+              Foreground="{StaticResource Status.Review}"
+              Style="{StaticResource CaptionTextStyle}"
+              Text="{Binding LastAccessedNote}" />
+
+            <ItemsControl ItemsSource="{Binding AgeBuckets}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border
+                    Margin="{StaticResource Margin.Bottom.8}"
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Control}"
+                    Padding="12,8,12,8">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0">
+                        <TextBlock
+                          FontWeight="SemiBold"
+                          Style="{StaticResource BodyTextStyle}"
+                          Text="{Binding Label}" />
+                        <TextBlock
+                          Style="{StaticResource CaptionTextStyle}"
+                          Text="{Binding ModifiedFileCount, StringFormat='Modified: {0:N0} files'}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                        <TextBlock
+                          HorizontalAlignment="Right"
+                          FontWeight="SemiBold"
+                          Style="{StaticResource BodyTextStyle}"
+                          Text="{Binding ModifiedPercentage, StringFormat='{}{0:F1}% (Modified)'}" />
+                        <TextBlock
+                          HorizontalAlignment="Right"
+                          Style="{StaticResource CaptionTextStyle}"
+                          Text="{Binding AccessedPercentage, StringFormat='{}{0:F1}% (Accessed)'}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Top Extensions Breakdown Card -->
+        <Border
+          Margin="12,0,0,0"
+          Style="{StaticResource DashboardCardStyle}">
+          <StackPanel>
+            <TextBlock
+              Margin="{StaticResource Margin.Bottom.16}"
+              Style="{StaticResource SectionTitleStyle}"
+              Text="Top File Extensions" />
+
+            <ItemsControl ItemsSource="{Binding TopExtensions}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,3,0,3">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="85" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="95" />
+                      <ColumnDefinition Width="65" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                      Grid.Column="0"
+                      FontWeight="SemiBold"
+                      Style="{StaticResource BodyTextStyle}"
+                      Text="{Binding Extension}" />
+                    <TextBlock
+                      Grid.Column="1"
+                      Style="{StaticResource CaptionTextStyle}"
+                      Text="{Binding CategoryDisplayName}" />
+                    <TextBlock
+                      Grid.Column="2"
+                      HorizontalAlignment="Right"
+                      Style="{StaticResource CaptionTextStyle}"
+                      Text="{Binding FileCount, StringFormat='{}{0:N0} files'}" />
+                    <TextBlock
+                      Grid.Column="3"
+                      HorizontalAlignment="Right"
+                      FontWeight="SemiBold"
+                      Style="{StaticResource CaptionTextStyle}"
+                      Text="{Binding PercentageOfTotal, StringFormat='{}{0:F1}%'}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </UniformGrid>
     </StackPanel>
 
-    <Border Style="{StaticResource DashboardCardStyle}">
+    <!-- Empty State Card (When no scan has been run yet) -->
+    <Border
+      Margin="0,12,0,0"
+      Style="{StaticResource DashboardCardStyle}">
       <StackPanel MaxWidth="620" HorizontalAlignment="Left">
         <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.12}">
           <ui:SymbolIcon
@@ -21,9 +442,13 @@
           <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" Text="{Binding EmptyStateTitle}" />
         </StackPanel>
         <TextBlock Margin="{StaticResource Margin.Bottom.12}" Style="{StaticResource SecondaryBodyTextStyle}" Text="{Binding EmptyStateMessage}" />
-        <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding EmptyStateHint}" />
+        <TextBlock Margin="{StaticResource Margin.Bottom.16}" Style="{StaticResource CaptionTextStyle}" Text="{Binding EmptyStateHint}" />
+        <Button
+          HorizontalAlignment="Left"
+          Command="{Binding GoToDashboardCommand}"
+          Content="Go to Dashboard to Scan a Drive"
+          Style="{StaticResource PrimaryButtonStyle}" />
       </StackPanel>
     </Border>
   </StackPanel>
 </UserControl>
-

@@ -100,3 +100,4 @@ public sealed class FolderIndexTests
         reason.Should().NotBeNullOrWhiteSpace();
     }
 }
+

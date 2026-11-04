@@ -28,11 +28,12 @@ SimpleDisk.sln
 - `SimpleDisk.Application` → `SimpleDisk.Core`
 - `SimpleDisk.Core` → **Nothing** (zero project or external package references)
 
-### Key Technical Features (Phases 1–2)
+### Key Technical Features (Phases 1–3)
 - **Runtime & Language:** .NET 10 LTS (`net10.0` / `net10.0-windows`), C# 14, nullable reference types enabled, warnings treated as errors.
 - **UI & Styling:** WPF + `WPF-UI` (Fluent Window & icons) with a custom charcoal + blue dark theme defined via centralized resource tokens (`Themes/DesignTokens.xaml` and `Themes/ComponentStyles.xaml`).
 - **Drive Capability Detection:** Uses `DriveInfo` + Win32 `GetVolumeInformationW` (`LibraryImport`) to detect volume serial numbers (`VolumeId`), filesystems (`NTFS`, `exFAT`, `FAT32`, `ReFS`), Recycle Bin availability, hard-link support, and read-only / BitLocker-locked states ("Analyze only" mode), with automatic USB hot-plug detection.
 - **High-Throughput Read-Only Scanner:** Built on `System.IO.Enumeration.FileSystemEnumerator<T>` with adaptive bounded parallelism, automatic reparse-point/symlink skipping, cloud placeholder (`RECALL_ON_DATA_ACCESS` / `OFFLINE`) safety, per-folder error capture, mid-scan USB disconnect recovery (`DriveDisconnected`), and ~10 Hz throttled UI progress updates.
+- **Storage Analyzer & Large Files:** Off-UI-thread `StorageAnalyzer` with $O(1)$ `ExtensionId` category mapping, LiveCharts2 Donut & Bar charts, virtualized lazy-expanding Folder Explorer tree with breadcrumb navigation, file age buckets, and virtualized Large Files `DataGrid` with in-memory Cleanup Basket selection.
 - **Compact In-Memory Index:** Stores scanned files as lightweight `FileRecord` structs with 16-bit interned extensions (`ExtensionTable`) and iterative bottom-up `FolderNode` size aggregation.
 - **Local Persistence:** SQLite + EF Core (`%LocalAppData%\SimpleDisk\simpledisk.db`) used strictly for settings and scan summary records (`ScanRecord`).
 - **Local Logging:** Serilog rolling daily file sink (`%LocalAppData%\SimpleDisk\logs\simpledisk-YYYYMMDD.log`) with 14-day retention.

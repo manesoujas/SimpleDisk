@@ -75,3 +75,4 @@ New-Item -ItemType Directory -Path $deepPath -Force | Out-Null
 [System.IO.File]::WriteAllText((Join-Path $deepPath "deep_leaf.log"), "Deep leaf log entry")
 
 Write-Host "Sandbox created successfully at: $TargetRoot" -ForegroundColor Green
+

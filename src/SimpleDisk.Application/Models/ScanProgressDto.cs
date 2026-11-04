@@ -10,3 +10,4 @@ public sealed record ScanProgressDto(
     string CurrentFolder,
     TimeSpan Elapsed,
     int ErrorsCount);
+

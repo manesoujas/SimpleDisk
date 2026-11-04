@@ -16,6 +16,8 @@ public static class DependencyInjection
 
         services.AddSingleton<IProtectedPathPolicy, ProtectedPathPolicy>();
         services.AddSingleton<INavigationService, NavigationService>();
+        services.AddSingleton<IStorageAnalyzer, StorageAnalyzer>();
+        services.AddSingleton<ICleanupBasket, InMemoryCleanupBasket>();
 
         return services;
     }

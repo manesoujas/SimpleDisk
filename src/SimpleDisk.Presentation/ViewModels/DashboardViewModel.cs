@@ -20,6 +20,7 @@ public sealed partial class DashboardViewModel : PageViewModelBase
     private readonly INavigationService _navigationService;
     private readonly IDriveService _driveService;
     private readonly IScanService _scanService;
+    private readonly IStorageAnalyzer _storageAnalyzer;
     private readonly IScanHistoryStore _scanHistoryStore;
     private readonly ISettingsService _settingsService;
 
@@ -54,6 +55,7 @@ public sealed partial class DashboardViewModel : PageViewModelBase
         INavigationService navigationService,
         IDriveService driveService,
         IScanService scanService,
+        IStorageAnalyzer storageAnalyzer,
         IScanHistoryStore scanHistoryStore,
         ISettingsService settingsService)
         : base(
@@ -67,6 +69,7 @@ public sealed partial class DashboardViewModel : PageViewModelBase
         _navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
         _driveService = driveService ?? throw new ArgumentNullException(nameof(driveService));
         _scanService = scanService ?? throw new ArgumentNullException(nameof(scanService));
+        _storageAnalyzer = storageAnalyzer ?? throw new ArgumentNullException(nameof(storageAnalyzer));
         _scanHistoryStore = scanHistoryStore ?? throw new ArgumentNullException(nameof(scanHistoryStore));
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
 
@@ -118,13 +121,39 @@ public sealed partial class DashboardViewModel : PageViewModelBase
             StatusTag: "Live");
 
         var removableCount = detectedDrives.Count(d => d.Kind is DriveKind.Removable or DriveKind.External);
-        SummaryCards[2] = new DashboardMetricCard(
-            Label: "Connected Drives",
-            Value: detectedDrives.Count.ToString(CultureInfo.InvariantCulture),
-            Subtitle: removableCount > 0
-                ? $"{removableCount} removable/external volume(s) ready"
-                : "Internal volumes ready • USB hot-plug active",
-            StatusTag: "Ready");
+        var analysis = _storageAnalyzer.LatestAnalysis;
+        if (analysis is not null)
+        {
+            var topCat = analysis.CategoryUsages.Count > 0 ? analysis.CategoryUsages[0] : null;
+            var topFolder = analysis.TopFolders.Count > 0 ? analysis.TopFolders[0] : null;
+            var topFile = analysis.LargestFiles.Count > 0 ? analysis.LargestFiles[0] : null;
+
+            SummaryCards[1] = new DashboardMetricCard(
+                Label: "Top Category",
+                Value: topCat is not null ? topCat.DisplayName : "None",
+                Subtitle: topCat is not null
+                    ? $"{ByteSizeFormatter.Format(topCat.TotalBytes)} ({topCat.PercentageOfTotal:F1}% of scan)"
+                    : "Scan analyzed",
+                StatusTag: "Category");
+
+            SummaryCards[2] = new DashboardMetricCard(
+                Label: "Largest Folder & File",
+                Value: topFolder is not null ? topFolder.FolderName : "Root",
+                Subtitle: topFile is not null
+                    ? $"Folder: {ByteSizeFormatter.Format(topFolder?.TotalBytes ?? 0)} • Largest file: {topFile.Name} ({ByteSizeFormatter.Format(topFile.SizeBytes)})"
+                    : "No files in scan",
+                StatusTag: "Insight");
+        }
+        else
+        {
+            SummaryCards[2] = new DashboardMetricCard(
+                Label: "Connected Drives",
+                Value: detectedDrives.Count.ToString(CultureInfo.InvariantCulture),
+                Subtitle: removableCount > 0
+                    ? $"{removableCount} removable/external volume(s) ready"
+                    : "Internal volumes ready • USB hot-plug active",
+                StatusTag: "Ready");
+        }
 
         if (latestScan is null)
         {
@@ -260,6 +289,7 @@ public sealed partial class DashboardViewModel : PageViewModelBase
         try
         {
             var session = await _scanService.StartScanAsync(targetDrive, progress).ConfigureAwait(true);
+            _ = await _storageAnalyzer.AnalyzeAsync(session).ConfigureAwait(true);
             ApplyCompletedSessionBanner(session);
         }
         finally

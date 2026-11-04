@@ -63,3 +63,4 @@ public sealed class ScanSession
         EndedAtUtc = endedAtUtc;
     }
 }
+

@@ -13,3 +13,4 @@ public interface IScanHistoryStore
 
     Task<ScanRecord?> GetLatestScanAsync(CancellationToken cancellationToken = default);
 }
+

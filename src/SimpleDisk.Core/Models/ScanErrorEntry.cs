@@ -8,3 +8,4 @@ public sealed record ScanErrorEntry(
     string Category,
     string Message,
     DateTimeOffset OccurredAtUtc);
+

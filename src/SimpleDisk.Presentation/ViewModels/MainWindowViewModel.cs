@@ -14,6 +14,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly INavigationService _navigationService;
     private readonly Dictionary<AppPage, PageViewModelBase> _pages;
     private readonly DashboardViewModel _dashboardViewModel;
+    private readonly StorageAnalyzerViewModel _storageAnalyzerViewModel;
+    private readonly LargeFilesViewModel _largeFilesViewModel;
     private readonly ScanHistoryViewModel _scanHistoryViewModel;
     private readonly SettingsViewModel _settingsViewModel;
 
@@ -33,9 +35,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         _navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
         _dashboardViewModel = dashboardViewModel ?? throw new ArgumentNullException(nameof(dashboardViewModel));
-        ArgumentNullException.ThrowIfNull(storageAnalyzerViewModel);
+        _storageAnalyzerViewModel = storageAnalyzerViewModel ?? throw new ArgumentNullException(nameof(storageAnalyzerViewModel));
         ArgumentNullException.ThrowIfNull(duplicateFinderViewModel);
-        ArgumentNullException.ThrowIfNull(largeFilesViewModel);
+        _largeFilesViewModel = largeFilesViewModel ?? throw new ArgumentNullException(nameof(largeFilesViewModel));
         ArgumentNullException.ThrowIfNull(junkFilesViewModel);
         ArgumentNullException.ThrowIfNull(cleanupAssistantViewModel);
         _scanHistoryViewModel = scanHistoryViewModel ?? throw new ArgumentNullException(nameof(scanHistoryViewModel));
@@ -141,6 +143,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (targetPage == AppPage.Dashboard)
         {
             _ = _dashboardViewModel.RefreshDashboardAsync();
+        }
+        else if (targetPage == AppPage.StorageAnalyzer)
+        {
+            _ = _storageAnalyzerViewModel.RefreshAnalysisAsync();
+        }
+        else if (targetPage == AppPage.LargeFiles)
+        {
+            _ = _largeFilesViewModel.LoadLargeFilesAsync();
         }
         else if (targetPage == AppPage.ScanHistory)
         {

@@ -1,5 +1,13 @@
 # SimpleDisk — Changelog
 
+## Phase 3 — Storage Analysis and Large File Detection
+- Added `FileCategory`, `FileAgeBucket`, table-driven `FileCategoryMap` (with $O(1)$ `ExtensionId` array pre-mapping), `StorageAnalysisResult`, and `CleanupBasketItem` to `SimpleDisk.Core`.
+- Added `IStorageAnalyzer` / `StorageAnalyzer` and `ICleanupBasket` / `InMemoryCleanupBasket` in `SimpleDisk.Application`.
+- Integrated `LiveChartsCore.SkiaSharpView.WPF` (`2.0.5`) in `SimpleDisk.Presentation` with custom token-matched `ChartPalette`.
+- Built `StorageAnalyzerPage` with LiveCharts2 Donut Chart (space by category), Bar Chart (top folders), virtualized lazy-expanding Folder Explorer tree with breadcrumb bar and Explorer/Clipboard actions, File Age Buckets card (with NTFS/exFAT last-accessed reliability note), and Top Extensions card.
+- Built `LargeFilesPage` with virtualized `DataGrid`, quick size threshold filters (`>100 MB`, `>500 MB`, `>1 GB`, custom MB), category filter, search, sorting, file properties inspector, and Cleanup Basket selection checkboxes.
+- Updated `DashboardViewModel` to show top category usage, largest folder, and largest file insights after scanning.
+
 ## Phase 2 — Drive Detection and Scanning
 - Added `DriveDescriptor`, `DriveKind`, `ScanSessionStatus`, `ScanSession`, `ScanErrorEntry`, and `ScanRecord` to `SimpleDisk.Core`.
 - Implemented compact in-memory index (`FolderNode`, `FileRecord` value-type struct, and `ExtensionTable` 16-bit extension interning) with iterative post-order bottom-up folder size aggregation (`RecalculateAggregatesBottomUp()`).

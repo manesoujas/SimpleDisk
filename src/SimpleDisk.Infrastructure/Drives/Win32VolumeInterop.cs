@@ -94,3 +94,4 @@ public static partial class Win32VolumeInterop
         Span<char> lpFileSystemNameBuffer,
         int nFileSystemNameSize);
 }
+
