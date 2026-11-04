@@ -73,6 +73,15 @@ public sealed class SqliteSettingsService : ISettingsService, IDisposable
             existing.Theme = settings.Theme;
             existing.IncludeNetworkDrives = settings.IncludeNetworkDrives;
             existing.LargeFileThresholdMb = settings.LargeFileThresholdMb;
+            existing.DuplicateMinSizeKb = settings.DuplicateMinSizeKb;
+            existing.AlwaysPreviewDryRunFirst = settings.AlwaysPreviewDryRunFirst;
+            existing.AllowPermanentDelete = settings.AllowPermanentDelete;
+            existing.AnonymizeExportedPaths = settings.AnonymizeExportedPaths;
+            existing.ExcludedPathsDelimited = settings.ExcludedPathsDelimited;
+            existing.DisabledRuleIdsDelimited = settings.DisabledRuleIdsDelimited;
+            existing.HasSeenWelcomeScreen = settings.HasSeenWelcomeScreen;
+            existing.OptInUpdateCheckEnabled = settings.OptInUpdateCheckEnabled;
+            existing.UpdateFeedUrl = settings.UpdateFeedUrl;
             existing.WindowLeft = settings.WindowLeft;
             existing.WindowTop = settings.WindowTop;
             existing.WindowWidth = settings.WindowWidth;
@@ -83,9 +92,10 @@ public sealed class SqliteSettingsService : ISettingsService, IDisposable
 
         await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         _logger.LogInformation(
-            "Saved application settings (IncludeNetworkDrives={IncludeNetworkDrives}, LargeFileThresholdMb={LargeFileThresholdMb}).",
+            "Saved application settings (IncludeNetworkDrives={IncludeNetworkDrives}, LargeFileThresholdMb={LargeFileThresholdMb}, DuplicateMinSizeKb={DuplicateMinSizeKb}).",
             settings.IncludeNetworkDrives,
-            settings.LargeFileThresholdMb);
+            settings.LargeFileThresholdMb,
+            settings.DuplicateMinSizeKb);
     }
 
     private async Task EnsureInitializedAsync(CancellationToken cancellationToken)

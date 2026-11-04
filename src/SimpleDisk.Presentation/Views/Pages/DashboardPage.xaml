@@ -3,6 +3,7 @@
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+  xmlns:insights="clr-namespace:SimpleDisk.Core.Insights;assembly=SimpleDisk.Core"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
   xmlns:vm="clr-namespace:SimpleDisk.Presentation.ViewModels"
@@ -182,6 +183,77 @@
           Text="{Binding ScanCurrentFolder}"
           TextTrimming="CharacterEllipsis"
           TextWrapping="NoWrap" />
+      </StackPanel>
+    </Border>
+
+    <!-- Storage Health Score & Explainable Insights (Phase 7) -->
+    <Border
+      Margin="{StaticResource Margin.Bottom.24}"
+      Style="{StaticResource DashboardCardStyle}"
+      Visibility="{Binding HasInsights, Converter={StaticResource BoolToVis}}">
+      <StackPanel>
+        <Grid Margin="{StaticResource Margin.Bottom.16}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Border
+            Grid.Column="0"
+            Margin="{StaticResource Margin.Right.16}"
+            Background="{StaticResource Background.App}"
+            BorderBrush="{StaticResource Status.Safe}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource Radius.Card}"
+            Padding="16,12">
+            <StackPanel HorizontalAlignment="Center">
+              <TextBlock HorizontalAlignment="Center" Style="{StaticResource CaptionTextStyle}" Text="Storage Health" />
+              <TextBlock HorizontalAlignment="Center" Foreground="{StaticResource Status.Safe}" Style="{StaticResource MetricValueTextStyle}" Text="{Binding HealthScoreText}" />
+            </StackPanel>
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Margin="{StaticResource Margin.Bottom.4}" Style="{StaticResource SectionTitleStyle}" Text="{Binding HealthGradeText}" />
+            <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding HealthFormulaExplanationText}" />
+          </StackPanel>
+          <Button
+            Grid.Column="2"
+            VerticalAlignment="Center"
+            Command="{Binding OpenCleanupAssistantCommand}"
+            Content="Open Cleanup Assistant"
+            Style="{StaticResource PrimaryButtonStyle}" />
+        </Grid>
+
+        <TextBlock Margin="{StaticResource Margin.Bottom.12}" FontWeight="SemiBold" Style="{StaticResource BodyTextStyle}" Text="Explainable Storage Insights" />
+
+        <ItemsControl ItemsSource="{Binding Insights}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type insights:StorageInsight}">
+              <Border
+                Margin="{StaticResource Margin.Bottom.8}"
+                Background="{StaticResource Background.App}"
+                BorderBrush="{StaticResource Border.Subtle}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource Radius.Control}"
+                Padding="12,10">
+                <StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.4}">
+                    <TextBlock Margin="{StaticResource Margin.Right.8}" FontWeight="SemiBold" Style="{StaticResource BodyTextStyle}" Text="{Binding Title}" />
+                    <Border
+                      Background="{StaticResource Background.Card}"
+                      BorderBrush="{StaticResource Border.Subtle}"
+                      BorderThickness="1"
+                      CornerRadius="{StaticResource Radius.Pill}"
+                      Padding="{StaticResource Padding.Pill}">
+                      <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding SeverityBadge}" />
+                    </Border>
+                  </StackPanel>
+                  <TextBlock Margin="{StaticResource Margin.Bottom.4}" Style="{StaticResource SecondaryBodyTextStyle}" Text="{Binding Summary}" />
+                  <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding WhyExplanation, StringFormat='Why am I seeing this? {0}'}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
       </StackPanel>
     </Border>
 

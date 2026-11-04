@@ -16,20 +16,20 @@
       <TextBlock Style="{StaticResource PageHeaderDescriptionStyle}" Text="{Binding Description}" />
     </StackPanel>
 
-    <!-- Preferences Card -->
+    <!-- General, Scanning & Duplicate Preferences Card -->
     <Border
       Margin="{StaticResource Margin.Bottom.24}"
       Style="{StaticResource DashboardCardStyle}">
-      <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+      <StackPanel MaxWidth="760" HorizontalAlignment="Left">
         <TextBlock
           Margin="{StaticResource Margin.Bottom.16}"
           Style="{StaticResource SectionTitleStyle}"
-          Text="Application Preferences" />
+          Text="Scanning, Duplicates &amp; Cleanup Safety" />
 
         <!-- Theme (Locked to Dark) -->
         <Grid Margin="{StaticResource Margin.Bottom.16}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="260" />
+            <ColumnDefinition Width="300" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0">
@@ -54,7 +54,7 @@
         <!-- Include Network Drives -->
         <Grid Margin="{StaticResource Margin.Bottom.16}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="260" />
+            <ColumnDefinition Width="300" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0">
@@ -70,9 +70,9 @@
         </Grid>
 
         <!-- Large File Threshold -->
-        <Grid Margin="{StaticResource Margin.Bottom.24}">
+        <Grid Margin="{StaticResource Margin.Bottom.16}">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="260" />
+            <ColumnDefinition Width="300" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0">
@@ -88,7 +88,102 @@
             SelectedItem="{Binding LargeFileThresholdMb, Mode=TwoWay}" />
         </Grid>
 
-        <!-- Save / Reset Actions -->
+        <!-- Default Duplicate Min Size KB -->
+        <Grid Margin="{StaticResource Margin.Bottom.16}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <TextBlock Style="{StaticResource BodyTextStyle}" Text="Duplicate Minimum Size (KB)" />
+            <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Default minimum file size for Duplicate Finder." />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <ComboBox
+              Width="180"
+              Margin="{StaticResource Margin.Right.12}"
+              VerticalAlignment="Center"
+              ItemsSource="{Binding DuplicateMinSizePresetsKb}"
+              SelectedItem="{Binding DuplicateMinSizeKb, Mode=TwoWay}" />
+            <Button
+              VerticalAlignment="Center"
+              Command="{Binding PurgeHashCacheCommand}"
+              Content="Purge SHA-256 Hash Cache"
+              Style="{StaticResource SecondaryButtonStyle}" />
+          </StackPanel>
+        </Grid>
+
+        <!-- Excluded Folder Paths -->
+        <Grid Margin="{StaticResource Margin.Bottom.16}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <TextBlock Style="{StaticResource BodyTextStyle}" Text="Excluded Folder Paths" />
+            <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Semicolon-separated folder paths skipped by recommendations." />
+          </StackPanel>
+          <TextBox
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            Text="{Binding ExcludedPathsDelimited, Mode=TwoWay}" />
+        </Grid>
+
+        <!-- Always Preview Dry-Run First -->
+        <Grid Margin="{StaticResource Margin.Bottom.16}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <TextBlock Style="{StaticResource BodyTextStyle}" Text="Default to Dry-Run Preview" />
+            <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Keep Dry-Run checked when opening Cleanup Assistant." />
+          </StackPanel>
+          <CheckBox
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            Content="Always preview Dry-Run before executing cleanup"
+            Foreground="{StaticResource Text.Primary}"
+            IsChecked="{Binding AlwaysPreviewDryRunFirst, Mode=TwoWay}" />
+        </Grid>
+
+        <!-- Allow Permanent Delete (Advanced) -->
+        <Grid Margin="{StaticResource Margin.Bottom.16}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <TextBlock Style="{StaticResource BodyTextStyle}" Text="Allow Permanent Delete (Advanced)" />
+            <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Still requires typing DELETE on every execution." />
+          </StackPanel>
+          <CheckBox
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            Content="Unlock Permanent Delete option in Cleanup Assistant"
+            Foreground="{StaticResource Status.Danger}"
+            IsChecked="{Binding AllowPermanentDelete, Mode=TwoWay}" />
+        </Grid>
+
+        <!-- Anonymize Exported Paths -->
+        <Grid Margin="{StaticResource Margin.Bottom.24}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <TextBlock Style="{StaticResource BodyTextStyle}" Text="Anonymize Exported Report Paths" />
+            <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Replaces C:\Users\&lt;Name&gt; with %USERPROFILE% in HTML/CSV exports." />
+          </StackPanel>
+          <CheckBox
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            Content="Anonymize username in exported reports"
+            Foreground="{StaticResource Text.Primary}"
+            IsChecked="{Binding AnonymizeExportedPaths, Mode=TwoWay}" />
+        </Grid>
+
+        <!-- Save / Reset / Delete All Data Actions -->
         <StackPanel
           Orientation="Horizontal"
           Margin="{StaticResource Margin.Bottom.12}">
@@ -98,8 +193,13 @@
             Content="Save Settings"
             Style="{StaticResource PrimaryButtonStyle}" />
           <Button
+            Margin="{StaticResource Margin.Right.12}"
             Command="{Binding ResetDefaultsCommand}"
-            Content="Reset to Defaults"
+            Content="Reset to Safe Defaults"
+            Style="{StaticResource SecondaryButtonStyle}" />
+          <Button
+            Command="{Binding DeleteAllUserDataCommand}"
+            Content="Delete All My Local Data &amp; History"
             Style="{StaticResource SecondaryButtonStyle}" />
         </StackPanel>
 
@@ -110,9 +210,9 @@
       </StackPanel>
     </Border>
 
-    <!-- Empty State / Local Privacy & Diagnostics Card -->
+    <!-- Local Privacy & Diagnostics Card -->
     <Border Style="{StaticResource DashboardCardStyle}">
-      <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+      <StackPanel MaxWidth="760" HorizontalAlignment="Left">
         <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.12}">
           <ui:SymbolIcon
             Margin="{StaticResource Margin.Right.12}"
@@ -132,13 +232,23 @@
           Style="{StaticResource CaptionTextStyle}"
           Text="{Binding EmptyStateHint}" />
 
-        <Button
-          HorizontalAlignment="Left"
-          Command="{Binding SimulateExceptionCommand}"
-          Content="Simulate Unhandled Exception (Log Test)"
-          Style="{StaticResource SecondaryButtonStyle}" />
+        <StackPanel Orientation="Horizontal">
+          <Button
+            Margin="{StaticResource Margin.Right.12}"
+            Command="{Binding CopyDiagnosticInfoCommand}"
+            Content="Copy Diagnostic Info"
+            Style="{StaticResource SecondaryButtonStyle}" />
+          <Button
+            Margin="{StaticResource Margin.Right.12}"
+            Command="{Binding OpenLogsFolderCommand}"
+            Content="Open Logs Folder"
+            Style="{StaticResource SecondaryButtonStyle}" />
+          <Button
+            Command="{Binding SimulateExceptionCommand}"
+            Content="Simulate Unhandled Exception (Log Test)"
+            Style="{StaticResource SecondaryButtonStyle}" />
+        </StackPanel>
       </StackPanel>
     </Border>
   </StackPanel>
 </UserControl>
-

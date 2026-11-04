@@ -125,3 +125,4 @@ public sealed class StorageAnalyzerTests
         sut.TotalBytes.Should().Be(0);
     }
 }
+

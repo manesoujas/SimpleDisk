@@ -15,3 +15,4 @@ public enum FileCategory
     DatabasesVirtualDisks = 7,
     SystemOther = 8
 }
+

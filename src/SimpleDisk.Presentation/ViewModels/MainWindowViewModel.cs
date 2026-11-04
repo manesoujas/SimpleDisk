@@ -15,7 +15,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly Dictionary<AppPage, PageViewModelBase> _pages;
     private readonly DashboardViewModel _dashboardViewModel;
     private readonly StorageAnalyzerViewModel _storageAnalyzerViewModel;
+    private readonly DuplicateFinderViewModel _duplicateFinderViewModel;
     private readonly LargeFilesViewModel _largeFilesViewModel;
+    private readonly JunkFilesViewModel _junkFilesViewModel;
+    private readonly CleanupAssistantViewModel _cleanupAssistantViewModel;
     private readonly ScanHistoryViewModel _scanHistoryViewModel;
     private readonly SettingsViewModel _settingsViewModel;
 
@@ -36,10 +39,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
         _dashboardViewModel = dashboardViewModel ?? throw new ArgumentNullException(nameof(dashboardViewModel));
         _storageAnalyzerViewModel = storageAnalyzerViewModel ?? throw new ArgumentNullException(nameof(storageAnalyzerViewModel));
-        ArgumentNullException.ThrowIfNull(duplicateFinderViewModel);
+        _duplicateFinderViewModel = duplicateFinderViewModel ?? throw new ArgumentNullException(nameof(duplicateFinderViewModel));
         _largeFilesViewModel = largeFilesViewModel ?? throw new ArgumentNullException(nameof(largeFilesViewModel));
-        ArgumentNullException.ThrowIfNull(junkFilesViewModel);
-        ArgumentNullException.ThrowIfNull(cleanupAssistantViewModel);
+        _junkFilesViewModel = junkFilesViewModel ?? throw new ArgumentNullException(nameof(junkFilesViewModel));
+        _cleanupAssistantViewModel = cleanupAssistantViewModel ?? throw new ArgumentNullException(nameof(cleanupAssistantViewModel));
         _scanHistoryViewModel = scanHistoryViewModel ?? throw new ArgumentNullException(nameof(scanHistoryViewModel));
         _settingsViewModel = settingsViewModel ?? throw new ArgumentNullException(nameof(settingsViewModel));
 
@@ -140,25 +143,32 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         SettingsNavigationItem.IsSelected = targetPage == AppPage.Settings;
 
-        if (targetPage == AppPage.Dashboard)
+        switch (targetPage)
         {
-            _ = _dashboardViewModel.RefreshDashboardAsync();
-        }
-        else if (targetPage == AppPage.StorageAnalyzer)
-        {
-            _ = _storageAnalyzerViewModel.RefreshAnalysisAsync();
-        }
-        else if (targetPage == AppPage.LargeFiles)
-        {
-            _ = _largeFilesViewModel.LoadLargeFilesAsync();
-        }
-        else if (targetPage == AppPage.ScanHistory)
-        {
-            _ = _scanHistoryViewModel.LoadHistoryAsync();
-        }
-        else if (targetPage == AppPage.Settings)
-        {
-            _ = _settingsViewModel.LoadAsync();
+            case AppPage.Dashboard:
+                _ = _dashboardViewModel.RefreshDashboardAsync();
+                break;
+            case AppPage.StorageAnalyzer:
+                _ = _storageAnalyzerViewModel.RefreshAnalysisAsync();
+                break;
+            case AppPage.DuplicateFinder:
+                _ = _duplicateFinderViewModel.InitializeAsync();
+                break;
+            case AppPage.LargeFiles:
+                _ = _largeFilesViewModel.LoadLargeFilesAsync();
+                break;
+            case AppPage.JunkFiles:
+                _ = _junkFilesViewModel.EvaluateJunkRulesAsync();
+                break;
+            case AppPage.CleanupAssistant:
+                _ = _cleanupAssistantViewModel.LoadCleanupAssistantAsync();
+                break;
+            case AppPage.ScanHistory:
+                _ = _scanHistoryViewModel.LoadHistoryAsync();
+                break;
+            case AppPage.Settings:
+                _ = _settingsViewModel.LoadAsync();
+                break;
         }
     }
 }

@@ -2,16 +2,330 @@
   x:Class="SimpleDisk.Presentation.Views.Pages.CleanupAssistantPage"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:vm="clr-namespace:SimpleDisk.Presentation.ViewModels"
+  d:DataContext="{d:DesignInstance Type=vm:CleanupAssistantViewModel}"
+  mc:Ignorable="d">
+
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+  </UserControl.Resources>
 
   <StackPanel>
-    <StackPanel Margin="{StaticResource Margin.Bottom.24}">
-      <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="{Binding Title}" />
-      <TextBlock Style="{StaticResource PageHeaderDescriptionStyle}" Text="{Binding Description}" />
-    </StackPanel>
+    <!-- Header & Refresh -->
+    <Grid Margin="{StaticResource Margin.Bottom.24}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0">
+        <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="{Binding Title}" />
+        <TextBlock Style="{StaticResource PageHeaderDescriptionStyle}" Text="{Binding Description}" />
+      </StackPanel>
+      <Button
+        Grid.Column="1"
+        VerticalAlignment="Center"
+        Command="{Binding LoadCleanupAssistantCommand}"
+        Content="Refresh Recommendations &amp; Quarantine"
+        Style="{StaticResource SecondaryButtonStyle}" />
+    </Grid>
 
+    <!-- Summary Metric Cards -->
+    <UniformGrid Columns="3" Rows="1" Margin="{StaticResource Margin.Bottom.24}">
+      <Border Margin="0,0,16,0" Style="{StaticResource InteractiveDashboardCardStyle}">
+        <StackPanel>
+          <TextBlock Margin="{StaticResource Margin.Bottom.8}" Style="{StaticResource SecondaryBodyTextStyle}" Text="Selected to Reclaim" />
+          <TextBlock Margin="{StaticResource Margin.Bottom.4}" Foreground="{StaticResource Status.Safe}" Style="{StaticResource MetricValueTextStyle}" Text="{Binding SelectedReclaimableText}" />
+          <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Verified before any file operation" />
+        </StackPanel>
+      </Border>
+      <Border Margin="0,0,16,0" Style="{StaticResource InteractiveDashboardCardStyle}">
+        <StackPanel>
+          <TextBlock Margin="{StaticResource Margin.Bottom.8}" Style="{StaticResource SecondaryBodyTextStyle}" Text="Selected Items by Risk" />
+          <TextBlock Margin="{StaticResource Margin.Bottom.4}" Style="{StaticResource SectionTitleStyle}" Text="{Binding SelectedCountsByRiskText}" />
+          <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Review &amp; Caution are never pre-selected" />
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource InteractiveDashboardCardStyle}">
+        <StackPanel>
+          <TextBlock Margin="{StaticResource Margin.Bottom.8}" Style="{StaticResource SecondaryBodyTextStyle}" Text="Target Cleanup Mode" />
+          <TextBlock Margin="{StaticResource Margin.Bottom.4}" Style="{StaticResource SectionTitleStyle}" Text="{Binding TargetModeText}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Style="{StaticResource CaptionTextStyle}" Text="No cross-volume copying on removable drives" />
+        </StackPanel>
+      </Border>
+    </UniformGrid>
+
+    <!-- Safety Controls & Execution Bar -->
+    <Border Margin="{StaticResource Margin.Bottom.24}" Style="{StaticResource DashboardCardStyle}">
+      <StackPanel>
+        <Grid Margin="{StaticResource Margin.Bottom.12}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+
+          <StackPanel Grid.Column="0">
+            <CheckBox
+              Margin="{StaticResource Margin.Bottom.8}"
+              Content="Dry-Run Preview Mode (Simulates pre-flight checks and calculates space without modifying any files)"
+              Foreground="{StaticResource Text.Primary}"
+              IsChecked="{Binding IsDryRun, Mode=TwoWay}" />
+
+            <CheckBox
+              Margin="{StaticResource Margin.Bottom.8}"
+              Content="I have reviewed and explicitly confirm Caution-level items"
+              Foreground="{StaticResource Status.Review}"
+              IsChecked="{Binding CautionConfirmed, Mode=TwoWay}"
+              Visibility="{Binding RequiresCautionConfirmation, Converter={StaticResource BoolToVis}}" />
+
+            <!-- Optional Permanent Delete Controls (only visible when unlocked in Settings) -->
+            <StackPanel
+              Orientation="Horizontal"
+              Margin="{StaticResource Margin.Bottom.8}"
+              Visibility="{Binding AllowPermanentDeleteSetting, Converter={StaticResource BoolToVis}}">
+              <CheckBox
+                VerticalAlignment="Center"
+                Margin="{StaticResource Margin.Right.12}"
+                Content="Use Permanent Delete (Irreversible — type DELETE to confirm):"
+                Foreground="{StaticResource Status.Danger}"
+                IsChecked="{Binding UsePermanentDelete, Mode=TwoWay}" />
+              <TextBox
+                Width="120"
+                VerticalAlignment="Center"
+                Text="{Binding PermanentDeleteConfirmationText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+          </StackPanel>
+
+          <Button
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            Command="{Binding ExecuteCleanupOrDryRunCommand}"
+            Content="{Binding PrimaryActionButtonText}"
+            Style="{StaticResource PrimaryButtonStyle}" />
+        </Grid>
+
+        <TextBlock
+          Foreground="{StaticResource Status.Safe}"
+          Style="{StaticResource BodyTextStyle}"
+          Text="{Binding StatusMessage}" />
+      </StackPanel>
+    </Border>
+
+    <!-- Execution / Dry-Run Report Banner -->
+    <Border
+      Margin="{StaticResource Margin.Bottom.24}"
+      Style="{StaticResource DashboardCardStyle}"
+      Visibility="{Binding HasExecutionReport, Converter={StaticResource BoolToVis}}">
+      <StackPanel>
+        <TextBlock Margin="{StaticResource Margin.Bottom.4}" Style="{StaticResource SectionTitleStyle}" Text="{Binding ReportTitleText}" />
+        <TextBlock Margin="{StaticResource Margin.Bottom.12}" Style="{StaticResource SecondaryBodyTextStyle}" Text="{Binding ReportSummaryText}" />
+        <Expander Header="View Itemized Pre-flight &amp; Execution Log" IsExpanded="True" Foreground="{StaticResource Text.Primary}">
+          <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding RecentOutcomeLines}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock
+                  Margin="{StaticResource Margin.Bottom.4}"
+                  Style="{StaticResource CaptionTextStyle}"
+                  Text="{Binding}"
+                  TextTrimming="CharacterEllipsis" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Expander>
+      </StackPanel>
+    </Border>
+
+    <!-- Recommendations Queue -->
+    <TextBlock
+      Margin="{StaticResource Margin.Bottom.12}"
+      Style="{StaticResource SectionTitleStyle}"
+      Text="Cleanup Recommendations Queue"
+      Visibility="{Binding HasRecommendations, Converter={StaticResource BoolToVis}}" />
+
+    <ItemsControl
+      Margin="{StaticResource Margin.Bottom.24}"
+      ItemsSource="{Binding RecommendationCards}"
+      Visibility="{Binding HasRecommendations, Converter={StaticResource BoolToVis}}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="{x:Type vm:CleanupRecommendationCardViewModel}">
+          <Border Margin="{StaticResource Margin.Bottom.16}" Style="{StaticResource DashboardCardStyle}">
+            <StackPanel>
+              <Grid Margin="{StaticResource Margin.Bottom.12}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <CheckBox
+                  Grid.Column="0"
+                  VerticalAlignment="Center"
+                  Margin="{StaticResource Margin.Right.12}"
+                  IsChecked="{Binding IsGroupSelected, Mode=TwoWay}" />
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                  <TextBlock
+                    Margin="{StaticResource Margin.Right.12}"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource SectionTitleStyle}"
+                    Text="{Binding Title}" />
+                  <Border
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Status.Safe}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Pill}"
+                    Padding="{StaticResource Padding.Pill}"
+                    Visibility="{Binding IsSafe, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Foreground="{StaticResource Status.Safe}" FontWeight="SemiBold" Style="{StaticResource CaptionTextStyle}" Text="{Binding RiskBadgeText}" />
+                  </Border>
+                  <Border
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Status.Review}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Pill}"
+                    Padding="{StaticResource Padding.Pill}"
+                    Visibility="{Binding IsReview, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Foreground="{StaticResource Status.Review}" FontWeight="SemiBold" Style="{StaticResource CaptionTextStyle}" Text="{Binding RiskBadgeText}" />
+                  </Border>
+                  <Border
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Status.Danger}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Pill}"
+                    Padding="{StaticResource Padding.Pill}"
+                    Visibility="{Binding IsCaution, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Foreground="{StaticResource Status.Danger}" FontWeight="SemiBold" Style="{StaticResource CaptionTextStyle}" Text="{Binding RiskBadgeText}" />
+                  </Border>
+                </StackPanel>
+
+                <TextBlock
+                  Grid.Column="2"
+                  VerticalAlignment="Center"
+                  FontWeight="SemiBold"
+                  Style="{StaticResource BodyTextStyle}"
+                  Text="{Binding SummaryStatsText}" />
+              </Grid>
+
+              <!-- Explainability Box -->
+              <Border
+                Margin="{StaticResource Margin.Bottom.12}"
+                Background="{StaticResource Background.App}"
+                BorderBrush="{StaticResource Border.Subtle}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource Radius.Control}"
+                Padding="12,10">
+                <StackPanel>
+                  <TextBlock
+                    Margin="{StaticResource Margin.Bottom.4}"
+                    FontWeight="SemiBold"
+                    Style="{StaticResource BodyTextStyle}"
+                    Text="{Binding Reason, StringFormat='Why is this recommended? {0}'}" />
+                  <TextBlock
+                    Style="{StaticResource SecondaryBodyTextStyle}"
+                    Text="{Binding ImpactIfRemoved, StringFormat='What happens if removed? {0}'}" />
+                </StackPanel>
+              </Border>
+
+              <!-- Individual File Selection -->
+              <Expander Header="Select / Inspect Individual Files" Foreground="{StaticResource Text.Primary}">
+                <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Files}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:CleanupFileItemViewModel}">
+                      <Grid Margin="{StaticResource Margin.Bottom.4}">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox
+                          Grid.Column="0"
+                          Margin="{StaticResource Margin.Right.8}"
+                          IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                        <TextBlock
+                          Grid.Column="1"
+                          VerticalAlignment="Center"
+                          Style="{StaticResource CaptionTextStyle}"
+                          Text="{Binding FullPath}"
+                          TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                          Grid.Column="2"
+                          VerticalAlignment="Center"
+                          Margin="12,0,0,0"
+                          Style="{StaticResource CaptionTextStyle}"
+                          Text="{Binding FormattedSize}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Expander>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Quarantine Manager Section -->
+    <Border
+      Margin="{StaticResource Margin.Bottom.24}"
+      Style="{StaticResource DashboardCardStyle}"
+      Visibility="{Binding HasQuarantineItems, Converter={StaticResource BoolToVis}}">
+      <StackPanel>
+        <TextBlock
+          Margin="{StaticResource Margin.Bottom.4}"
+          Style="{StaticResource SectionTitleStyle}"
+          Text="Same-Volume Quarantine Manager (.SimpleDisk_Quarantine)" />
+        <TextBlock
+          Margin="{StaticResource Margin.Bottom.16}"
+          Style="{StaticResource SecondaryBodyTextStyle}"
+          Text="Files moved to Quarantine on removable drives remain safely on the same volume until you restore them or manually purge them." />
+
+        <ItemsControl ItemsSource="{Binding QuarantineItems}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:QuarantineRowViewModel}">
+              <Border
+                Margin="{StaticResource Margin.Bottom.8}"
+                Background="{StaticResource Background.App}"
+                BorderBrush="{StaticResource Border.Subtle}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource Radius.Control}"
+                Padding="12,10">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Grid.Column="0">
+                    <TextBlock FontWeight="SemiBold" Style="{StaticResource BodyTextStyle}" Text="{Binding FileName}" />
+                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding OriginalPath, StringFormat='Original: {0}'}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding RuleAndReasonText}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" Margin="{StaticResource Margin.Right.12}" Style="{StaticResource CaptionTextStyle}" Text="{Binding FormattedSize}" />
+                    <Button
+                      Margin="{StaticResource Margin.Right.8}"
+                      Command="{Binding DataContext.RestoreQuarantineItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      CommandParameter="{Binding}"
+                      Content="Restore to Original Path"
+                      Style="{StaticResource SecondaryButtonStyle}" />
+                    <Button
+                      Command="{Binding DataContext.PurgeQuarantineItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      CommandParameter="{Binding}"
+                      Content="Purge Permanently"
+                      Style="{StaticResource SecondaryButtonStyle}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <!-- Safety Architecture Card -->
     <Border Style="{StaticResource DashboardCardStyle}">
-      <StackPanel MaxWidth="620" HorizontalAlignment="Left">
+      <StackPanel MaxWidth="680" HorizontalAlignment="Left">
         <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.12}">
           <ui:SymbolIcon
             Margin="{StaticResource Margin.Right.12}"
@@ -21,9 +335,13 @@
           <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" Text="{Binding EmptyStateTitle}" />
         </StackPanel>
         <TextBlock Margin="{StaticResource Margin.Bottom.12}" Style="{StaticResource SecondaryBodyTextStyle}" Text="{Binding EmptyStateMessage}" />
-        <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding EmptyStateHint}" />
+        <TextBlock Margin="{StaticResource Margin.Bottom.16}" Style="{StaticResource CaptionTextStyle}" Text="{Binding EmptyStateHint}" />
+        <Button
+          HorizontalAlignment="Left"
+          Command="{Binding GoToDashboardCommand}"
+          Content="Go to Dashboard"
+          Style="{StaticResource SecondaryButtonStyle}" />
       </StackPanel>
     </Border>
   </StackPanel>
 </UserControl>
-

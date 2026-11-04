@@ -81,3 +81,4 @@ public sealed class StorageAnalysisResult
 
     public string LastAccessedReliabilityNote { get; init; } = DefaultLastAccessedNote;
 }
+

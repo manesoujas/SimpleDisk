@@ -6,3 +6,4 @@
 - **Phase 5:** Explainable allowlist-based cleanup recommendation engine (`IRecommendationRule`, `IRecommendationEngine`, user-space & removable-drive rule packs, Cleanup Assistant UI with "Why?" panel).
 - **Phase 6:** Safe cleanup engine (`CleanupPlan`, dry-run preview, pre-flight re-validation, duplicate keeper safeguard, single choke-point `ICleanupExecutor`, Recycle Bin on fixed drives, `.SimpleDisk_Quarantine` on removable drives, restore & manual purge).
 - **Phase 7:** Advanced intelligence & reports (compact folder snapshots, scan comparison, trend chart, rule-based storage insights, storage health breakdown, offline HTML/CSV report export with `%USERPROFILE%` anonymization, finalized Settings, 1M-file performance profiling).
+

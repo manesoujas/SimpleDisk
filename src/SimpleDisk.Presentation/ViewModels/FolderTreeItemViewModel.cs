@@ -108,3 +108,4 @@ public sealed partial class FolderTreeItemViewModel : ObservableObject
         }
     }
 }
+

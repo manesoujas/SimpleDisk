@@ -1,7 +1,8 @@
 namespace SimpleDisk.Core.Policies;
 
 /// <summary>
-/// Default implementation of <see cref="IProtectedPathPolicy"/> enforcing non-negotiable Windows safety rules.
+/// Default implementation of <see cref="IProtectedPathPolicy"/> enforcing non-negotiable Windows safety rules,
+/// including protection against path traversal (..\), trailing dots/spaces, 8.3 short names, and \\?\ prefixes.
 /// </summary>
 public sealed class ProtectedPathPolicy : IProtectedPathPolicy
 {
@@ -19,14 +20,20 @@ public sealed class ProtectedPathPolicy : IProtectedPathPolicy
     private static readonly HashSet<string> ProtectedRootFolderNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "Windows",
+        "WINNT",
         "Program Files",
         "Program Files (x86)",
+        "PROGRA~1",
+        "PROGRA~2",
         "System Volume Information",
+        "SYSTEM~1",
         "$Recycle.Bin",
+        "$RECYCLE.BIN",
         "Recovery",
         "Boot",
         "EFI",
-        "PerfLogs"
+        "PerfLogs",
+        "Config.Msi"
     };
 
     private static readonly HashSet<string> AppDataSubRoots = new(StringComparer.OrdinalIgnoreCase)
@@ -46,17 +53,28 @@ public sealed class ProtectedPathPolicy : IProtectedPathPolicy
             return true;
         }
 
-        var normalized = NormalizePath(path);
-        var segments = normalized.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+        if (ContainsTraversalSegment(path))
+        {
+            reason = "Relative path traversal ('..') is strictly prohibited.";
+            return true;
+        }
 
-        if (segments.Length == 0)
+        var segments = CanonicalizeAndSplitSegments(path, out var isUncPath);
+
+        if (segments.Count == 0)
         {
             reason = "Root or invalid path is protected.";
             return true;
         }
 
+        if (isUncPath && segments.Count <= 2)
+        {
+            reason = "UNC server or share root cannot be modified or deleted.";
+            return true;
+        }
+
         // Drive root itself (e.g., "C:")
-        if (segments.Length == 1 && segments[0].EndsWith(':'))
+        if (segments.Count == 1 && segments[0].EndsWith(':'))
         {
             reason = "Drive root directory cannot be modified or deleted.";
             return true;
@@ -73,6 +91,7 @@ public sealed class ProtectedPathPolicy : IProtectedPathPolicy
         foreach (var segment in segments)
         {
             if (string.Equals(segment, "System Volume Information", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(segment, "SYSTEM~1", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(segment, "$Recycle.Bin", StringComparison.OrdinalIgnoreCase))
             {
                 reason = $"System metadata folder '{segment}' is strictly protected.";
@@ -80,9 +99,10 @@ public sealed class ProtectedPathPolicy : IProtectedPathPolicy
             }
         }
 
-        if (segments.Length >= 2 && segments[0].EndsWith(':'))
+        var rootOffset = isUncPath ? 2 : 1;
+        if (segments.Count > rootOffset && (isUncPath || segments[0].EndsWith(':')))
         {
-            var topFolder = segments[1];
+            var topFolder = segments[rootOffset];
 
             if (ProtectedRootFolderNames.Contains(topFolder))
             {
@@ -90,18 +110,20 @@ public sealed class ProtectedPathPolicy : IProtectedPathPolicy
                 return true;
             }
 
-            // ProgramData root and critical system areas
-            if (string.Equals(topFolder, "ProgramData", StringComparison.OrdinalIgnoreCase))
+            // ProgramData root (and 8.3 short name PROGRA~3) and critical system areas
+            if (string.Equals(topFolder, "ProgramData", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(topFolder, "PROGRA~3", StringComparison.OrdinalIgnoreCase))
             {
-                if (segments.Length == 2)
+                if (segments.Count == rootOffset + 1)
                 {
                     reason = "ProgramData root directory is protected.";
                     return true;
                 }
 
-                if (segments.Length >= 3 &&
-                    (string.Equals(segments[2], "Microsoft", StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(segments[2], "Package Cache", StringComparison.OrdinalIgnoreCase)))
+                if (segments.Count >= rootOffset + 2 &&
+                    (string.Equals(segments[rootOffset + 1], "Microsoft", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(segments[rootOffset + 1], "MICROS~1", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(segments[rootOffset + 1], "Package Cache", StringComparison.OrdinalIgnoreCase)))
                 {
                     reason = "ProgramData system component directory is protected.";
                     return true;
@@ -109,36 +131,55 @@ public sealed class ProtectedPathPolicy : IProtectedPathPolicy
             }
 
             // Users root, User profile root, and AppData structural roots
-            if (string.Equals(topFolder, "Users", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(topFolder, "Users", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(topFolder, "Documents and Settings", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(topFolder, "DOCUME~1", StringComparison.OrdinalIgnoreCase))
             {
-                // C:\Users
-                if (segments.Length == 2)
+                if (segments.Count == rootOffset + 1)
                 {
                     reason = "Users root directory is protected.";
                     return true;
                 }
 
-                // C:\Users\<Username>
-                if (segments.Length == 3)
+                if (segments.Count == rootOffset + 2)
                 {
                     reason = "User profile root directory is protected.";
                     return true;
                 }
 
-                // C:\Users\<Username>\AppData and its immediate Local/LocalLow/Roaming roots
-                if (segments.Length >= 4 && string.Equals(segments[3], "AppData", StringComparison.OrdinalIgnoreCase))
+                if (segments.Count >= rootOffset + 3 &&
+                    string.Equals(segments[rootOffset + 2], "AppData", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (segments.Length == 4)
+                    if (segments.Count == rootOffset + 3)
                     {
                         reason = "AppData root directory is protected.";
                         return true;
                     }
 
-                    if (segments.Length == 5 && AppDataSubRoots.Contains(segments[4]))
+                    if (segments.Count == rootOffset + 4 && AppDataSubRoots.Contains(segments[rootOffset + 3]))
                     {
-                        reason = $"AppData\\{segments[4]} root directory is protected.";
+                        reason = $"AppData\\{segments[rootOffset + 3]} root directory is protected.";
                         return true;
                     }
+
+                    // Protect Windows/Microsoft credential & crypto stores inside AppData
+                    if (segments.Any(s =>
+                        string.Equals(s, "Credentials", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(s, "Protect", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(s, "Crypto", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        reason = "User credential and cryptographic key storage is strictly protected.";
+                        return true;
+                    }
+                }
+
+                // Protect .ssh and .gnupg key directories in user profiles
+                if (segments.Count >= rootOffset + 3 &&
+                    (string.Equals(segments[rootOffset + 2], ".ssh", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(segments[rootOffset + 2], ".gnupg", StringComparison.OrdinalIgnoreCase)))
+                {
+                    reason = $"User key directory '{segments[rootOffset + 2]}' is strictly protected.";
+                    return true;
                 }
             }
         }
@@ -147,20 +188,74 @@ public sealed class ProtectedPathPolicy : IProtectedPathPolicy
         return false;
     }
 
-    private static string NormalizePath(string rawPath)
+    private static List<string> CanonicalizeAndSplitSegments(string rawPath, out bool isUncPath)
     {
-        var trimmed = rawPath.Trim().Replace('/', '\\');
-        if (trimmed.StartsWith(@"\\?\", StringComparison.Ordinal))
+        var normalized = rawPath.Trim().Replace('/', '\\');
+        isUncPath = false;
+
+        if (normalized.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
         {
-            trimmed = trimmed[4..];
+            normalized = normalized[8..];
+            isUncPath = true;
+        }
+        else if (normalized.StartsWith(@"\\?\", StringComparison.OrdinalIgnoreCase) ||
+                 normalized.StartsWith(@"\\.\,", StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = normalized[4..];
+        }
+        else if (normalized.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            normalized = normalized[2..];
+            isUncPath = true;
         }
 
-        while (trimmed.Length > 3 && trimmed.EndsWith('\\'))
+        var rawParts = normalized.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+        var resolved = new List<string>(rawParts.Length);
+
+        foreach (var rawPart in rawParts)
         {
-            trimmed = trimmed[..^1];
+            var trimmedSpaces = rawPart.Trim();
+            if (trimmedSpaces == ".")
+            {
+                continue;
+            }
+
+            if (trimmedSpaces == "..")
+            {
+                var minRootSegments = isUncPath ? 2 : 1;
+                if (resolved.Count > minRootSegments)
+                {
+                    resolved.RemoveAt(resolved.Count - 1);
+                }
+
+                continue;
+            }
+
+            // Windows strips trailing dots and spaces from path segments
+            var cleanPart = rawPart.TrimEnd('.', ' ');
+            if (string.IsNullOrEmpty(cleanPart))
+            {
+                continue;
+            }
+
+            resolved.Add(cleanPart);
         }
 
-        return trimmed;
+        return resolved;
+    }
+
+    private static bool ContainsTraversalSegment(string rawPath)
+    {
+        var normalized = rawPath.Trim().Replace('/', '\\');
+        var parts = normalized.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+        foreach (var part in parts)
+        {
+            if (part.Trim() == "..")
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
-

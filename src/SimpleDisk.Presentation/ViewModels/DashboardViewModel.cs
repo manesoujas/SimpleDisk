@@ -8,12 +8,13 @@ using SimpleDisk.Application.Abstractions;
 using SimpleDisk.Application.Models;
 using SimpleDisk.Core.Enums;
 using SimpleDisk.Core.Formatting;
+using SimpleDisk.Core.Insights;
 using SimpleDisk.Core.Models;
 
 namespace SimpleDisk.Presentation.ViewModels;
 
 /// <summary>
-/// ViewModel for the Dashboard page with live drive detection, read-only scanning, and scan history summary.
+/// ViewModel for the Dashboard page with live drive detection, read-only scanning, Storage Health Score, and explainable Insights.
 /// </summary>
 public sealed partial class DashboardViewModel : PageViewModelBase
 {
@@ -22,6 +23,11 @@ public sealed partial class DashboardViewModel : PageViewModelBase
     private readonly IScanService _scanService;
     private readonly IStorageAnalyzer _storageAnalyzer;
     private readonly IScanHistoryStore _scanHistoryStore;
+    private readonly IScanSnapshotStore _snapshotStore;
+    private readonly IStorageInsightEngine _insightEngine;
+    private readonly IRecommendationEngine _recommendationEngine;
+    private readonly IDuplicateDetector _duplicateDetector;
+    private readonly IQuarantineStore _quarantineStore;
     private readonly ISettingsService _settingsService;
 
     [ObservableProperty]
@@ -32,6 +38,9 @@ public sealed partial class DashboardViewModel : PageViewModelBase
 
     [ObservableProperty]
     private bool _isPartialScanBanner;
+
+    [ObservableProperty]
+    private bool _hasInsights;
 
     [ObservableProperty]
     private string _scanStatusTitle = string.Empty;
@@ -51,12 +60,26 @@ public sealed partial class DashboardViewModel : PageViewModelBase
     [ObservableProperty]
     private string _scanErrorsText = string.Empty;
 
+    [ObservableProperty]
+    private string _healthScoreText = "--";
+
+    [ObservableProperty]
+    private string _healthGradeText = "Scan a volume to compute Storage Health Score";
+
+    [ObservableProperty]
+    private string _healthFormulaExplanationText = string.Empty;
+
     public DashboardViewModel(
         INavigationService navigationService,
         IDriveService driveService,
         IScanService scanService,
         IStorageAnalyzer storageAnalyzer,
         IScanHistoryStore scanHistoryStore,
+        IScanSnapshotStore snapshotStore,
+        IStorageInsightEngine insightEngine,
+        IRecommendationEngine recommendationEngine,
+        IDuplicateDetector duplicateDetector,
+        IQuarantineStore quarantineStore,
         ISettingsService settingsService)
         : base(
             pageKey: AppPage.Dashboard,
@@ -71,9 +94,15 @@ public sealed partial class DashboardViewModel : PageViewModelBase
         _scanService = scanService ?? throw new ArgumentNullException(nameof(scanService));
         _storageAnalyzer = storageAnalyzer ?? throw new ArgumentNullException(nameof(storageAnalyzer));
         _scanHistoryStore = scanHistoryStore ?? throw new ArgumentNullException(nameof(scanHistoryStore));
+        _snapshotStore = snapshotStore ?? throw new ArgumentNullException(nameof(snapshotStore));
+        _insightEngine = insightEngine ?? throw new ArgumentNullException(nameof(insightEngine));
+        _recommendationEngine = recommendationEngine ?? throw new ArgumentNullException(nameof(recommendationEngine));
+        _duplicateDetector = duplicateDetector ?? throw new ArgumentNullException(nameof(duplicateDetector));
+        _quarantineStore = quarantineStore ?? throw new ArgumentNullException(nameof(quarantineStore));
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
 
         Drives = [];
+        Insights = [];
         SummaryCards =
         [
             new DashboardMetricCard("Total Space", "0 B", "Detecting volumes...", "Local"),
@@ -89,6 +118,8 @@ public sealed partial class DashboardViewModel : PageViewModelBase
     public ObservableCollection<DriveCardViewModel> Drives { get; }
 
     public ObservableCollection<DashboardMetricCard> SummaryCards { get; }
+
+    public ObservableCollection<StorageInsight> Insights { get; }
 
     [RelayCommand]
     public async Task RefreshDashboardAsync()
@@ -122,7 +153,9 @@ public sealed partial class DashboardViewModel : PageViewModelBase
 
         var removableCount = detectedDrives.Count(d => d.Kind is DriveKind.Removable or DriveKind.External);
         var analysis = _storageAnalyzer.LatestAnalysis;
-        if (analysis is not null)
+        var session = _scanService.LatestSession;
+
+        if (analysis is not null && session is not null)
         {
             var topCat = analysis.CategoryUsages.Count > 0 ? analysis.CategoryUsages[0] : null;
             var topFolder = analysis.TopFolders.Count > 0 ? analysis.TopFolders[0] : null;
@@ -143,6 +176,8 @@ public sealed partial class DashboardViewModel : PageViewModelBase
                     ? $"Folder: {ByteSizeFormatter.Format(topFolder?.TotalBytes ?? 0)} • Largest file: {topFile.Name} ({ByteSizeFormatter.Format(topFile.SizeBytes)})"
                     : "No files in scan",
                 StatusTag: "Insight");
+
+            await RefreshInsightsAndHealthAsync(session, analysis).ConfigureAwait(true);
         }
         else
         {
@@ -233,7 +268,7 @@ public sealed partial class DashboardViewModel : PageViewModelBase
 
         var folderDescriptor = new DriveDescriptor
         {
-            VolumeId = $"FOLDER-{ Path.GetFileName(folderPath.TrimEnd('\\', '/')) }",
+            VolumeId = $"FOLDER-{Path.GetFileName(folderPath.TrimEnd('\\', '/'))}",
             Label = Path.GetFileName(folderPath.TrimEnd('\\', '/')),
             RootPath = folderPath,
             FileSystem = fileSystem,
@@ -272,6 +307,12 @@ public sealed partial class DashboardViewModel : PageViewModelBase
         _navigationService.NavigateTo(AppPage.ScanHistory);
     }
 
+    [RelayCommand]
+    private void OpenCleanupAssistant()
+    {
+        _navigationService.NavigateTo(AppPage.CleanupAssistant);
+    }
+
     private async Task ExecuteScanAsync(DriveDescriptor targetDrive)
     {
         IsScanning = true;
@@ -289,7 +330,12 @@ public sealed partial class DashboardViewModel : PageViewModelBase
         try
         {
             var session = await _scanService.StartScanAsync(targetDrive, progress).ConfigureAwait(true);
-            _ = await _storageAnalyzer.AnalyzeAsync(session).ConfigureAwait(true);
+            var analysis = await _storageAnalyzer.AnalyzeAsync(session).ConfigureAwait(true);
+
+            // Persist compact scan snapshot for Phase 7 trends & comparison
+            var snapshot = _insightEngine.CreateSnapshotRecord(session, analysis);
+            await _snapshotStore.SaveSnapshotAsync(snapshot).ConfigureAwait(true);
+
             ApplyCompletedSessionBanner(session);
         }
         finally
@@ -297,6 +343,55 @@ public sealed partial class DashboardViewModel : PageViewModelBase
             IsScanning = false;
             await RefreshDashboardAsync().ConfigureAwait(true);
         }
+    }
+
+    private async Task RefreshInsightsAndHealthAsync(
+        ScanSession session,
+        SimpleDisk.Core.Analysis.StorageAnalysisResult analysis)
+    {
+        var recommendations = await _recommendationEngine.EvaluateAsync(
+            session,
+            _duplicateDetector.LatestResult).ConfigureAwait(true);
+
+        var activeQuarantine = await _quarantineStore.GetActiveQuarantineItemsAsync().ConfigureAwait(true);
+        var snapshots = await _snapshotStore.GetVolumeSnapshotsAsync(session.Drive.VolumeId).ConfigureAwait(true);
+
+        ScanComparisonReport? comparison = null;
+        if (snapshots.Count >= 2)
+        {
+            comparison = _insightEngine.CompareSnapshots(snapshots[1], snapshots[0]);
+        }
+
+        var generatedInsights = _insightEngine.GenerateInsights(
+            session,
+            analysis,
+            _duplicateDetector.LatestResult,
+            recommendations,
+            activeQuarantine,
+            comparison);
+
+        Insights.Clear();
+        foreach (var item in generatedInsights)
+        {
+            Insights.Add(item);
+        }
+
+        HasInsights = Insights.Count > 0;
+
+        var safeJunkBytes = recommendations
+            .Where(r => r.Risk == RiskLevel.Safe)
+            .Sum(r => r.TotalBytes);
+        var dupWasteBytes = _duplicateDetector.LatestResult?.TotalReclaimableBytes ?? 0L;
+
+        var health = _insightEngine.ComputeHealthScore(
+            session.Drive,
+            analysis.TotalScannedBytes,
+            safeJunkBytes,
+            dupWasteBytes);
+
+        HealthScoreText = $"{health.OverallScore}/100";
+        HealthGradeText = $"{health.GradeLabel} (Free: {health.FreeSpaceComponentScore}/50 • Junk: {health.JunkRatioComponentScore}/25 • Duplicates: {health.DuplicateWasteComponentScore}/25)";
+        HealthFormulaExplanationText = health.FormulaExplanation;
     }
 
     private void UpdateProgressOnUi(ScanProgressDto dto)

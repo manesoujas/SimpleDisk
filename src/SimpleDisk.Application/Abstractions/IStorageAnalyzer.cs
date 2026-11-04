@@ -31,3 +31,4 @@ public interface IStorageAnalyzer
         DateTimeOffset? referenceTimeUtc = null,
         CancellationToken cancellationToken = default);
 }
+

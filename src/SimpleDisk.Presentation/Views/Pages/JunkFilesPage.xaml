@@ -2,16 +2,207 @@
   x:Class="SimpleDisk.Presentation.Views.Pages.JunkFilesPage"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:vm="clr-namespace:SimpleDisk.Presentation.ViewModels"
+  d:DataContext="{d:DesignInstance Type=vm:JunkFilesViewModel}"
+  mc:Ignorable="d">
+
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+  </UserControl.Resources>
 
   <StackPanel>
-    <StackPanel Margin="{StaticResource Margin.Bottom.24}">
-      <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="{Binding Title}" />
-      <TextBlock Style="{StaticResource PageHeaderDescriptionStyle}" Text="{Binding Description}" />
-    </StackPanel>
+    <!-- Header & Primary Actions -->
+    <Grid Margin="{StaticResource Margin.Bottom.24}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0">
+        <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="{Binding Title}" />
+        <TextBlock Style="{StaticResource PageHeaderDescriptionStyle}" Text="{Binding Description}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
+        <Button
+          Margin="{StaticResource Margin.Right.12}"
+          Command="{Binding EvaluateJunkRulesAsyncCommand}"
+          Content="Analyze Junk &amp; Caches"
+          Style="{StaticResource SecondaryButtonStyle}" />
+        <Button
+          Command="{Binding OpenCleanupAssistantCommand}"
+          Content="Review &amp; Clean in Cleanup Assistant"
+          Style="{StaticResource PrimaryButtonStyle}" />
+      </StackPanel>
+    </Grid>
 
+    <!-- Summary Metric Cards -->
+    <UniformGrid Columns="4" Rows="1" Margin="{StaticResource Margin.Bottom.24}">
+      <Border Margin="0,0,16,0" Style="{StaticResource InteractiveDashboardCardStyle}">
+        <StackPanel>
+          <TextBlock Margin="{StaticResource Margin.Bottom.8}" Style="{StaticResource SecondaryBodyTextStyle}" Text="Total Reclaimable" />
+          <TextBlock Margin="{StaticResource Margin.Bottom.4}" Foreground="{StaticResource Accent.Primary}" Style="{StaticResource MetricValueTextStyle}" Text="{Binding TotalJunkBytesText}" />
+          <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Across all allowlist rules" />
+        </StackPanel>
+      </Border>
+      <Border Margin="0,0,16,0" Style="{StaticResource InteractiveDashboardCardStyle}">
+        <StackPanel>
+          <TextBlock Margin="{StaticResource Margin.Bottom.8}" Style="{StaticResource SecondaryBodyTextStyle}" Text="Safe (Pre-selected)" />
+          <TextBlock Margin="{StaticResource Margin.Bottom.4}" Foreground="{StaticResource Status.Safe}" Style="{StaticResource SectionTitleStyle}" Text="{Binding SafeSummaryText}" />
+          <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Rebuildable caches &amp; temp files" />
+        </StackPanel>
+      </Border>
+      <Border Margin="0,0,16,0" Style="{StaticResource InteractiveDashboardCardStyle}">
+        <StackPanel>
+          <TextBlock Margin="{StaticResource Margin.Bottom.8}" Style="{StaticResource SecondaryBodyTextStyle}" Text="Review (Opt-in)" />
+          <TextBlock Margin="{StaticResource Margin.Bottom.4}" Foreground="{StaticResource Status.Review}" Style="{StaticResource SectionTitleStyle}" Text="{Binding ReviewSummaryText}" />
+          <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Never pre-selected automatically" />
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource InteractiveDashboardCardStyle}">
+        <StackPanel>
+          <TextBlock Margin="{StaticResource Margin.Bottom.8}" Style="{StaticResource SecondaryBodyTextStyle}" Text="Caution (Confirm)" />
+          <TextBlock Margin="{StaticResource Margin.Bottom.4}" Foreground="{StaticResource Status.Danger}" Style="{StaticResource SectionTitleStyle}" Text="{Binding CautionSummaryText}" />
+          <TextBlock Style="{StaticResource CaptionTextStyle}" Text="Requires explicit confirmation" />
+        </StackPanel>
+      </Border>
+    </UniformGrid>
+
+    <!-- Status Bar -->
+    <Border
+      Margin="{StaticResource Margin.Bottom.24}"
+      Background="{StaticResource Background.Card}"
+      BorderBrush="{StaticResource Border.Subtle}"
+      BorderThickness="1"
+      CornerRadius="{StaticResource Radius.Control}"
+      Padding="{StaticResource Padding.CardCompact}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock
+          Grid.Column="0"
+          VerticalAlignment="Center"
+          Style="{StaticResource BodyTextStyle}"
+          Text="{Binding StatusMessage}" />
+        <Button
+          Grid.Column="1"
+          Command="{Binding GoToDashboardCommand}"
+          Content="Go to Dashboard"
+          Style="{StaticResource SecondaryButtonStyle}" />
+      </Grid>
+    </Border>
+
+    <!-- Detected Junk & Recommendation Rules List -->
+    <ItemsControl
+      Margin="{StaticResource Margin.Bottom.24}"
+      ItemsSource="{Binding Recommendations}"
+      Visibility="{Binding HasRecommendations, Converter={StaticResource BoolToVis}}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="{x:Type vm:JunkRecommendationItemViewModel}">
+          <Border Margin="{StaticResource Margin.Bottom.16}" Style="{StaticResource DashboardCardStyle}">
+            <StackPanel>
+              <!-- Header Row -->
+              <Grid Margin="{StaticResource Margin.Bottom.12}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                  <TextBlock
+                    Margin="{StaticResource Margin.Right.12}"
+                    Style="{StaticResource SectionTitleStyle}"
+                    Text="{Binding Title}" />
+                  <Border
+                    Margin="{StaticResource Margin.Right.8}"
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Status.Safe}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Pill}"
+                    Padding="{StaticResource Padding.Pill}"
+                    Visibility="{Binding IsSafe, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Foreground="{StaticResource Status.Safe}" FontWeight="SemiBold" Style="{StaticResource CaptionTextStyle}" Text="{Binding RiskBadgeText}" />
+                  </Border>
+                  <Border
+                    Margin="{StaticResource Margin.Right.8}"
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Status.Review}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Pill}"
+                    Padding="{StaticResource Padding.Pill}"
+                    Visibility="{Binding IsReview, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Foreground="{StaticResource Status.Review}" FontWeight="SemiBold" Style="{StaticResource CaptionTextStyle}" Text="{Binding RiskBadgeText}" />
+                  </Border>
+                  <Border
+                    Margin="{StaticResource Margin.Right.8}"
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Status.Danger}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Pill}"
+                    Padding="{StaticResource Padding.Pill}"
+                    Visibility="{Binding IsCaution, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Foreground="{StaticResource Status.Danger}" FontWeight="SemiBold" Style="{StaticResource CaptionTextStyle}" Text="{Binding RiskBadgeText}" />
+                  </Border>
+                </StackPanel>
+
+                <TextBlock
+                  Grid.Column="1"
+                  VerticalAlignment="Center"
+                  FontWeight="SemiBold"
+                  Style="{StaticResource BodyTextStyle}"
+                  Text="{Binding FileCountAndSizeText}" />
+              </Grid>
+
+              <!-- Explainability Box: Why & What Happens If Removed -->
+              <Border
+                Margin="{StaticResource Margin.Bottom.12}"
+                Background="{StaticResource Background.App}"
+                BorderBrush="{StaticResource Border.Subtle}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource Radius.Control}"
+                Padding="12,10">
+                <StackPanel>
+                  <TextBlock
+                    Margin="{StaticResource Margin.Bottom.4}"
+                    FontWeight="SemiBold"
+                    Style="{StaticResource BodyTextStyle}"
+                    Text="{Binding ReasonText, StringFormat='Why is this recommended? {0}'}" />
+                  <TextBlock
+                    Margin="{StaticResource Margin.Bottom.4}"
+                    Style="{StaticResource SecondaryBodyTextStyle}"
+                    Text="{Binding ImpactText, StringFormat='What happens if removed? {0}'}" />
+                  <TextBlock
+                    Style="{StaticResource CaptionTextStyle}"
+                    Text="{Binding SuggestedActionText}" />
+                </StackPanel>
+              </Border>
+
+              <!-- Sample Matching Files -->
+              <Expander Header="Preview Matching Files (Top 25)" Foreground="{StaticResource Text.Primary}">
+                <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding SampleFiles}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock
+                        Margin="{StaticResource Margin.Bottom.4}"
+                        Style="{StaticResource CaptionTextStyle}"
+                        Text="{Binding}"
+                        TextTrimming="CharacterEllipsis" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Expander>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Explainable Safety Card -->
     <Border Style="{StaticResource DashboardCardStyle}">
-      <StackPanel MaxWidth="620" HorizontalAlignment="Left">
+      <StackPanel MaxWidth="680" HorizontalAlignment="Left">
         <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.12}">
           <ui:SymbolIcon
             Margin="{StaticResource Margin.Right.12}"
@@ -26,4 +217,3 @@
     </Border>
   </StackPanel>
 </UserControl>
-

@@ -414,3 +414,4 @@ public sealed class StorageAnalyzer : IStorageAnalyzer
             IsCloudPlaceholder: file.IsCloudPlaceholder);
     }
 }
+

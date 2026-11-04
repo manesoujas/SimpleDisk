@@ -8,3 +8,4 @@
 - **8F — User-Facing Documentation & Policies:** Final `README.md`, `docs/USER_GUIDE.md`, `docs/FAQ.md`, `docs/PRIVACY.md`, `docs/LICENSE_NOTICE.md`, `docs/KNOWN_ISSUES.md`, `docs/SUPPORT.md`, and "Copy diagnostic info" button.
 - **8G — Release Candidate & Final Verification:** Build `1.0.0-rc.1`, run full test & security suite, update `docs/RELEASE_NOTES_1.0.0.md` and `docs/RELEASE_CHECKLIST.md`.
 - **8H — Handover:** `docs/HANDOVER.md` and `docs/POST_V1_BACKLOG.md`.
+

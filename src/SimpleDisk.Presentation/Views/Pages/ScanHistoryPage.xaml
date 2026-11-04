@@ -3,14 +3,19 @@
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+  xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
   xmlns:vm="clr-namespace:SimpleDisk.Presentation.ViewModels"
   d:DataContext="{d:DesignInstance Type=vm:ScanHistoryViewModel}"
   mc:Ignorable="d">
 
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+  </UserControl.Resources>
+
   <StackPanel>
-    <!-- Header -->
+    <!-- Header & Report Export Actions -->
     <Grid Margin="{StaticResource Margin.Bottom.24}">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
@@ -20,15 +25,167 @@
         <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="{Binding Title}" />
         <TextBlock Style="{StaticResource PageHeaderDescriptionStyle}" Text="{Binding Description}" />
       </StackPanel>
-      <Button
-        Grid.Column="1"
-        VerticalAlignment="Center"
-        Command="{Binding LoadHistoryCommand}"
-        Content="Refresh History"
-        Style="{StaticResource SecondaryButtonStyle}" />
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
+        <Button
+          Margin="{StaticResource Margin.Right.8}"
+          Command="{Binding ExportHtmlReportCommand}"
+          Content="Export Offline HTML Report"
+          Style="{StaticResource SecondaryButtonStyle}" />
+        <Button
+          Margin="{StaticResource Margin.Right.8}"
+          Command="{Binding ExportCsvReportCommand}"
+          Content="Export CSV Summary"
+          Style="{StaticResource SecondaryButtonStyle}" />
+        <Button
+          Command="{Binding LoadHistoryCommand}"
+          Content="Refresh History"
+          Style="{StaticResource PrimaryButtonStyle}" />
+      </StackPanel>
     </Grid>
 
+    <!-- Export Feedback Banner -->
+    <TextBlock
+      Margin="{StaticResource Margin.Bottom.16}"
+      Foreground="{StaticResource Status.Safe}"
+      Style="{StaticResource BodyTextStyle}"
+      Text="{Binding ExportStatusMessage}" />
+
+    <!-- Used Space Over Time Trend Chart -->
+    <Border
+      Margin="{StaticResource Margin.Bottom.24}"
+      Style="{StaticResource DashboardCardStyle}"
+      Visibility="{Binding HasHistory, Converter={StaticResource BoolToVis}}">
+      <StackPanel>
+        <TextBlock
+          Margin="{StaticResource Margin.Bottom.4}"
+          Style="{StaticResource SectionTitleStyle}"
+          Text="Scanned Storage Trend Over Time (GB)" />
+        <TextBlock
+          Margin="{StaticResource Margin.Bottom.16}"
+          Style="{StaticResource CaptionTextStyle}"
+          Text="Historical used/scanned gigabytes across your most recent scans." />
+        <lvc:CartesianChart
+          Height="220"
+          Series="{Binding TrendSeries}"
+          XAxes="{Binding TrendXAxes}"
+          YAxes="{Binding TrendYAxes}" />
+      </StackPanel>
+    </Border>
+
+    <!-- Scan Snapshot Comparison Card -->
+    <Border
+      Margin="{StaticResource Margin.Bottom.24}"
+      Style="{StaticResource DashboardCardStyle}"
+      Visibility="{Binding HasHistory, Converter={StaticResource BoolToVis}}">
+      <StackPanel>
+        <TextBlock
+          Margin="{StaticResource Margin.Bottom.4}"
+          Style="{StaticResource SectionTitleStyle}"
+          Text="Compare Scan Snapshots (What Grew or Shrank)" />
+        <TextBlock
+          Margin="{StaticResource Margin.Bottom.16}"
+          Style="{StaticResource SecondaryBodyTextStyle}"
+          Text="{Binding ComparisonSummaryText}" />
+
+        <Grid Margin="{StaticResource Margin.Bottom.16}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0" Margin="{StaticResource Margin.Right.12}">
+            <TextBlock Margin="{StaticResource Margin.Bottom.4}" Style="{StaticResource CaptionTextStyle}" Text="Earlier Snapshot" />
+            <ComboBox
+              DisplayMemberPath="DisplayText"
+              ItemsSource="{Binding SnapshotOptions}"
+              SelectedItem="{Binding SelectedEarlierSnapshot, Mode=TwoWay}" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Margin="{StaticResource Margin.Right.12}">
+            <TextBlock Margin="{StaticResource Margin.Bottom.4}" Style="{StaticResource CaptionTextStyle}" Text="Later Snapshot" />
+            <ComboBox
+              DisplayMemberPath="DisplayText"
+              ItemsSource="{Binding SnapshotOptions}"
+              SelectedItem="{Binding SelectedLaterSnapshot, Mode=TwoWay}" />
+          </StackPanel>
+          <Button
+            Grid.Column="2"
+            VerticalAlignment="Bottom"
+            Command="{Binding CompareSelectedSnapshotsCommand}"
+            Content="Compare Snapshots"
+            Style="{StaticResource SecondaryButtonStyle}" />
+        </Grid>
+
+        <!-- Comparison Delta Tables -->
+        <Grid Visibility="{Binding HasComparison, Converter={StaticResource BoolToVis}}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+
+          <!-- Top Folder Deltas -->
+          <StackPanel Grid.Column="0" Margin="{StaticResource Margin.Right.12}">
+            <TextBlock Margin="{StaticResource Margin.Bottom.8}" FontWeight="SemiBold" Style="{StaticResource BodyTextStyle}" Text="Top Folder Changes" />
+            <ItemsControl ItemsSource="{Binding FolderComparisonRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:ComparisonDeltaRowViewModel}">
+                  <Border
+                    Margin="{StaticResource Margin.Bottom.4}"
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Control}"
+                    Padding="10,6">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="0" Style="{StaticResource CaptionTextStyle}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" FontWeight="SemiBold" Style="{StaticResource CaptionTextStyle}" Text="{Binding DeltaText}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <!-- Category Deltas -->
+          <StackPanel Grid.Column="1">
+            <TextBlock Margin="{StaticResource Margin.Bottom.8}" FontWeight="SemiBold" Style="{StaticResource BodyTextStyle}" Text="Category Changes" />
+            <ItemsControl ItemsSource="{Binding CategoryComparisonRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:ComparisonDeltaRowViewModel}">
+                  <Border
+                    Margin="{StaticResource Margin.Bottom.4}"
+                    Background="{StaticResource Background.App}"
+                    BorderBrush="{StaticResource Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource Radius.Control}"
+                    Padding="10,6">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="0" Style="{StaticResource CaptionTextStyle}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" FontWeight="SemiBold" Style="{StaticResource CaptionTextStyle}" Text="{Binding DeltaText}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+    </Border>
+
     <!-- Persisted Scan Records List -->
+    <TextBlock
+      Margin="{StaticResource Margin.Bottom.12}"
+      Style="{StaticResource SectionTitleStyle}"
+      Text="Persisted Scan Summaries"
+      Visibility="{Binding HasHistory, Converter={StaticResource BoolToVis}}" />
+
     <ItemsControl
       Margin="{StaticResource Margin.Bottom.24}"
       ItemsSource="{Binding RecentScans}">
@@ -102,9 +259,57 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
+    <!-- Recent Cleanup Operations Audit Log -->
+    <Border
+      Margin="{StaticResource Margin.Bottom.24}"
+      Style="{StaticResource DashboardCardStyle}"
+      Visibility="{Binding HasCleanupHistory, Converter={StaticResource BoolToVis}}">
+      <StackPanel>
+        <TextBlock
+          Margin="{StaticResource Margin.Bottom.12}"
+          Style="{StaticResource SectionTitleStyle}"
+          Text="Recent Cleanup &amp; Dry-Run Audit Log" />
+        <ItemsControl ItemsSource="{Binding RecentCleanupOperations}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:CleanupHistoryRowViewModel}">
+              <Border
+                Margin="{StaticResource Margin.Bottom.8}"
+                Background="{StaticResource Background.App}"
+                BorderBrush="{StaticResource Border.Subtle}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource Radius.Control}"
+                Padding="12,10">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Grid.Column="0">
+                    <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.4}">
+                      <TextBlock Margin="{StaticResource Margin.Right.8}" FontWeight="SemiBold" Style="{StaticResource BodyTextStyle}" Text="{Binding HeaderText}" />
+                      <Border
+                        Background="{StaticResource Background.Card}"
+                        BorderBrush="{StaticResource Border.Subtle}"
+                        BorderThickness="1"
+                        CornerRadius="{StaticResource Radius.Pill}"
+                        Padding="{StaticResource Padding.Pill}">
+                        <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding ModeText}" />
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding StatsText}" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource CaptionTextStyle}" Text="{Binding ExecutedLocalText}" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
     <!-- Info / Empty State Card -->
     <Border Style="{StaticResource DashboardCardStyle}">
-      <StackPanel MaxWidth="620" HorizontalAlignment="Left">
+      <StackPanel MaxWidth="680" HorizontalAlignment="Left">
         <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.12}">
           <ui:SymbolIcon
             Margin="{StaticResource Margin.Right.12}"

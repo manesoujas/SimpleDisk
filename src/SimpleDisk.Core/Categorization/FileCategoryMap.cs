@@ -132,3 +132,4 @@ public static class FileCategoryMap
         return map.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
     }
 }
+

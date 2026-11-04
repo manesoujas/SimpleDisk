@@ -51,3 +51,4 @@ public sealed class FileCategoryMapTests
         lookup[unknownId].Should().Be(FileCategory.SystemOther);
     }
 }
+

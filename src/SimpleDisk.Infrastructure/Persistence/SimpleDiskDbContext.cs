@@ -4,7 +4,7 @@ using SimpleDisk.Core.Entities;
 namespace SimpleDisk.Infrastructure.Persistence;
 
 /// <summary>
-/// EF Core database context for SimpleDisk local persistence (settings, scan history, summaries, quarantine).
+/// EF Core database context for SimpleDisk local persistence (settings, scan history, summaries, quarantine, snapshots).
 /// </summary>
 public sealed class SimpleDiskDbContext : DbContext
 {
@@ -16,6 +16,12 @@ public sealed class SimpleDiskDbContext : DbContext
     public DbSet<AppSettings> Settings => Set<AppSettings>();
 
     public DbSet<ScanRecord> ScanRecords => Set<ScanRecord>();
+
+    public DbSet<QuarantineItem> QuarantineItems => Set<QuarantineItem>();
+
+    public DbSet<CleanupOperationRecord> CleanupOperations => Set<CleanupOperationRecord>();
+
+    public DbSet<ScanSnapshotRecord> ScanSnapshots => Set<ScanSnapshotRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,6 +42,33 @@ public sealed class SimpleDiskDbContext : DbContext
             entity.Property(x => x.LargeFileThresholdMb)
                 .IsRequired()
                 .HasDefaultValue(AppSettings.DefaultLargeFileThresholdMb);
+            entity.Property(x => x.DuplicateMinSizeKb)
+                .IsRequired()
+                .HasDefaultValue(AppSettings.DefaultDuplicateMinSizeKb);
+            entity.Property(x => x.AlwaysPreviewDryRunFirst)
+                .IsRequired()
+                .HasDefaultValue(true);
+            entity.Property(x => x.AllowPermanentDelete)
+                .IsRequired()
+                .HasDefaultValue(false);
+            entity.Property(x => x.AnonymizeExportedPaths)
+                .IsRequired()
+                .HasDefaultValue(true);
+            entity.Property(x => x.ExcludedPathsDelimited)
+                .IsRequired()
+                .HasDefaultValue(string.Empty);
+            entity.Property(x => x.DisabledRuleIdsDelimited)
+                .IsRequired()
+                .HasDefaultValue(string.Empty);
+            entity.Property(x => x.HasSeenWelcomeScreen)
+                .IsRequired()
+                .HasDefaultValue(false);
+            entity.Property(x => x.OptInUpdateCheckEnabled)
+                .IsRequired()
+                .HasDefaultValue(false);
+            entity.Property(x => x.UpdateFeedUrl)
+                .IsRequired()
+                .HasDefaultValue(string.Empty);
             entity.Property(x => x.WindowWidth)
                 .IsRequired()
                 .HasDefaultValue(AppSettings.DefaultWindowWidth);
@@ -86,6 +119,55 @@ public sealed class SimpleDiskDbContext : DbContext
             entity.Property(x => x.ErrorCount)
                 .IsRequired();
             entity.HasIndex(x => x.StartedAtUtc);
+        });
+
+        modelBuilder.Entity<QuarantineItem>(entity =>
+        {
+            entity.ToTable("QuarantineItems");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).ValueGeneratedNever();
+            entity.Property(x => x.OperationId).IsRequired();
+            entity.Property(x => x.OriginalPath).IsRequired();
+            entity.Property(x => x.QuarantinePath).IsRequired();
+            entity.Property(x => x.SizeBytes).IsRequired();
+            entity.Property(x => x.VolumeId).IsRequired().HasMaxLength(64);
+            entity.Property(x => x.DriveRootPath).IsRequired().HasMaxLength(260);
+            entity.Property(x => x.CreatedAtUtc).IsRequired();
+            entity.Property(x => x.RuleId).IsRequired().HasMaxLength(128);
+            entity.Property(x => x.Reason).IsRequired();
+            entity.Property(x => x.Status).IsRequired();
+            entity.HasIndex(x => x.CreatedAtUtc);
+        });
+
+        modelBuilder.Entity<CleanupOperationRecord>(entity =>
+        {
+            entity.ToTable("CleanupOperations");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).ValueGeneratedNever();
+            entity.Property(x => x.ExecutedAtUtc).IsRequired();
+            entity.Property(x => x.VolumeId).IsRequired().HasMaxLength(64);
+            entity.Property(x => x.DriveLabel).IsRequired().HasMaxLength(128);
+            entity.Property(x => x.RootPath).IsRequired().HasMaxLength(260);
+            entity.Property(x => x.SucceededCount).IsRequired();
+            entity.Property(x => x.SkippedCount).IsRequired();
+            entity.Property(x => x.FailedCount).IsRequired();
+            entity.Property(x => x.BytesReclaimed).IsRequired();
+            entity.Property(x => x.PrimaryMode).IsRequired();
+            entity.Property(x => x.IsDryRun).IsRequired();
+            entity.HasIndex(x => x.ExecutedAtUtc);
+        });
+
+        modelBuilder.Entity<ScanSnapshotRecord>(entity =>
+        {
+            entity.ToTable("ScanSnapshots");
+            entity.HasKey(x => x.ScanId);
+            entity.Property(x => x.ScanId).ValueGeneratedNever();
+            entity.Property(x => x.VolumeId).IsRequired().HasMaxLength(64);
+            entity.Property(x => x.CapturedAtUtc).IsRequired();
+            entity.Property(x => x.TotalScannedBytes).IsRequired();
+            entity.Property(x => x.TopFoldersPayload).IsRequired();
+            entity.Property(x => x.CategoryTotalsPayload).IsRequired();
+            entity.HasIndex(x => x.CapturedAtUtc);
         });
     }
 }
