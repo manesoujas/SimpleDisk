@@ -12,3 +12,4 @@
 | M-06 | Quarantine Restore & Purge | In **Cleanup Assistant**, click **Restore to Original Path** on a quarantined item | File is restored to original path (or `(restored)` suffix on conflict). |
 | M-07 | Scan History, Comparison & Export | Run 2 scans, open **Scan History**, click **Compare Snapshots**, and click **Export Offline HTML Report** | Trend chart renders; folder/category deltas display; exported HTML opens offline with `%USERPROFILE%` anonymized paths. |
 | M-08 | Settings & Data Wipe | Open **Settings**, click **Copy Diagnostic Info**, **Purge SHA-256 Hash Cache**, and **Delete All My Local Data & History** | Settings persist in SQLite; data wipe clears history, snapshots, and hash cache cleanly. |
+

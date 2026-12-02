@@ -9,3 +9,4 @@
 ## 2. Known Limitations (v1.0.0)
 - Runs as a standard user (`asInvoker`); system-restricted folders requiring Administrator privileges are skipped and counted in the scan summary.
 - Visual similar-photo comparison and automated folder organization rules are scheduled for post-v1 releases (`docs/POST_V1_BACKLOG.md`).
+

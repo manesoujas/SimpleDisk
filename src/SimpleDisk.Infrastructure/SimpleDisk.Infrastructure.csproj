@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="SimpleDisk.Application.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SimpleDisk.Application\SimpleDisk.Application.csproj" />
     <ProjectReference Include="..\SimpleDisk.Core\SimpleDisk.Core.csproj" />
   </ItemGroup>

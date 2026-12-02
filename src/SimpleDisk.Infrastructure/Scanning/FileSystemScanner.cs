@@ -109,7 +109,7 @@ public sealed class FileSystemScanner : IScanService
 
                 var topSubfolders = EnumerateSingleFolder(rootNode, context, linkedCts.Token);
 
-                var maxParallelism = DetermineMaxParallelism(drive.Kind);
+                var maxParallelism = DetermineMaxParallelism(drive);
                 var parallelOptions = new ParallelOptions
                 {
                     MaxDegreeOfParallelism = maxParallelism,
@@ -218,11 +218,20 @@ public sealed class FileSystemScanner : IScanService
         }
     }
 
-    private static int DetermineMaxParallelism(DriveKind kind)
+    internal static int DetermineMaxParallelism(DriveDescriptor drive)
     {
-        return kind switch
+        ArgumentNullException.ThrowIfNull(drive);
+
+        if (drive.Kind is DriveKind.Removable or DriveKind.External or DriveKind.Network or DriveKind.Optical)
         {
-            DriveKind.Removable or DriveKind.External or DriveKind.Network or DriveKind.Optical => 2,
+            return 2;
+        }
+
+        return drive.BusKind switch
+        {
+            StorageBusKind.Usb or StorageBusKind.Sd or StorageBusKind.Network or StorageBusKind.Optical => 2,
+            StorageBusKind.Nvme => Math.Clamp(Environment.ProcessorCount, 4, 8),
+            StorageBusKind.Sata => Math.Clamp(Environment.ProcessorCount / 2, 2, 4),
             _ => Math.Clamp(Environment.ProcessorCount / 2, 2, 6)
         };
     }

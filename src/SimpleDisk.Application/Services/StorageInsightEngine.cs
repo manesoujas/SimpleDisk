@@ -120,6 +120,79 @@ public sealed class StorageInsightEngine : IStorageInsightEngine
                 SeverityBadge: "Info"));
         }
 
+        // 7. Single-category dominance insight (one file type owns > 60% of scanned space)
+        if (analysis.CategoryUsages.Count > 0 && analysis.TotalScannedBytes > 0)
+        {
+            var dominant = analysis.CategoryUsages
+                .OrderByDescending(c => c.TotalBytes)
+                .FirstOrDefault(c => c.PercentageOfTotal >= 60.0);
+
+            if (dominant is not null)
+            {
+                var tip = dominant.Category switch
+                {
+                    FileCategory.Video => "Consider archiving finished projects to external storage or a NAS.",
+                    FileCategory.Images => "Consider offloading older photos to a cloud backup or external drive.",
+                    FileCategory.Archives => "Review old ZIP/RAR archives — many may be redundant backups you can delete.",
+                    FileCategory.CodeDev => "Run the Junk Files scanner to find node_modules, build outputs, and Python caches.",
+                    FileCategory.DatabasesVirtualDisks => "Review virtual machine snapshots and large database files for consolidation.",
+                    FileCategory.Installers => "Installer packages in Downloads can often be safely removed after installation.",
+                    _ => "Review this category in Storage Analyzer for quick wins."
+                };
+
+                insights.Add(new StorageInsight(
+                    Id: "insight.category_dominance",
+                    Title: $"{dominant.DisplayName} files dominate at {dominant.PercentageOfTotal:F1}% of scanned space",
+                    Summary: $"{ByteSizeFormatter.Format(dominant.TotalBytes)} across {dominant.FileCount:N0} file(s) in the {dominant.DisplayName} category. {tip}",
+                    WhyExplanation: "Computed from per-category byte totals in the latest scan. A single category exceeding 60% often indicates a targeted cleanup opportunity.",
+                    SeverityBadge: "Info"));
+            }
+        }
+
+        // 8. Stale modified files insight (> 40% of scanned bytes not modified in over a year)
+        if (analysis.AgeBuckets.Count > 0 && analysis.TotalScannedBytes > 0)
+        {
+            var stale = analysis.AgeBuckets.FirstOrDefault(b => b.Bucket == FileAgeBucket.Over1Year);
+            if (stale is not null)
+            {
+                var staleRatio = analysis.TotalScannedBytes > 0
+                    ? (double)stale.ModifiedBytes / analysis.TotalScannedBytes
+                    : 0.0;
+
+                if (staleRatio >= 0.40)
+                {
+                    insights.Add(new StorageInsight(
+                        Id: "insight.stale_files_ratio",
+                        Title: $"{staleRatio * 100.0:F0}% of scanned files have not been modified in over a year",
+                        Summary: $"{ByteSizeFormatter.Format(stale.ModifiedBytes)} ({stale.ModifiedFileCount:N0} file(s)) were last modified more than 12 months ago — candidates for archiving or deletion.",
+                        WhyExplanation: "Uses Last Modified timestamps from the NTFS/exFAT directory entries. Last Accessed is intentionally excluded because Windows often disables NtfsDisableLastAccessUpdate for performance.",
+                        SeverityBadge: "Review"));
+                }
+            }
+        }
+
+        // 9. Developer artifacts insight (node_modules, .NET build outputs, Python __pycache__)
+        var devRuleIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "rule.node_modules",
+            "rule.dotnet_build_artifacts",
+            "rule.python_pycache"
+        };
+
+        var devRecs = recommendations.Where(r => devRuleIds.Contains(r.RuleId)).ToList();
+        if (devRecs.Count > 0)
+        {
+            var devBytes = devRecs.Sum(r => r.TotalBytes);
+            var ruleNames = string.Join(", ", devRecs.Select(r => r.Title));
+
+            insights.Add(new StorageInsight(
+                Id: "insight.dev_artifacts",
+                Title: $"Developer caches and build artifacts waste {ByteSizeFormatter.Format(devBytes)}",
+                Summary: $"Found: {ruleNames}. These are fully rebuildable — safe to delete and recreate on next build or install.",
+                WhyExplanation: "Detected by allowlisted rules that only match well-known rebuildable directories (node_modules, bin/obj build outputs, __pycache__). No source files are ever matched.",
+                SeverityBadge: "Review"));
+        }
+
         return insights;
     }
 

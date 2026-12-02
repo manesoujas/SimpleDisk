@@ -77,3 +77,4 @@ public interface ICleanupExecutor
         Guid quarantineItemId,
         CancellationToken cancellationToken = default);
 }
+

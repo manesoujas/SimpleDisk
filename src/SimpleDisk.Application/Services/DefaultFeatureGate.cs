@@ -8,3 +8,4 @@ public sealed class DefaultFeatureGate : IFeatureGate
 
     public bool CanExportReports => true;
 }
+

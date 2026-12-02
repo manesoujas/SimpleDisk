@@ -10,3 +10,4 @@
   - UI progress updates are throttled via `ThrottledProgress<T>` to ~10 updates/second (100 ms interval).
 - **Staged Duplicate Pipeline (`DuplicateDetector`):**
   - Stage 1 (Candidate filter) -> Stage 2 (Exact size grouping) -> Stage 3 (NTFS hard-link collapse via `GetFileInformationByHandle`) -> Stage 4 (64 KB head + 64 KB tail hash via `ArrayPool<byte>.Shared`) -> Stage 5 (Full SHA-256 via `IncrementalHash` + bulk SQLite `FileHashCache`) -> Stage 6 (Optional byte-by-byte verification + deterministic `KeeperSuggestionPolicy`).
+

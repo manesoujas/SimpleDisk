@@ -230,7 +230,7 @@
             <DataTemplate DataType="{x:Type insights:StorageInsight}">
               <Border
                 Margin="{StaticResource Margin.Bottom.8}"
-                Background="{StaticResource Background.App}"
+                Background="{StaticResource Background.Elevated}"
                 BorderBrush="{StaticResource Border.Subtle}"
                 BorderThickness="1"
                 CornerRadius="{StaticResource Radius.Control}"
@@ -318,9 +318,8 @@
                       Text="{Binding AnalyzeOnlyBadgeText}" />
                   </Border>
 
-                  <!-- Drive Kind Badge -->
+                  <!-- Drive Kind + FileSystem combined badge -->
                   <Border
-                    Margin="{StaticResource Margin.Right.8}"
                     Background="{StaticResource Background.App}"
                     BorderBrush="{StaticResource Border.Subtle}"
                     BorderThickness="1"
@@ -329,18 +328,6 @@
                     <TextBlock
                       Style="{StaticResource CaptionTextStyle}"
                       Text="{Binding KindBadge}" />
-                  </Border>
-
-                  <!-- FileSystem Badge -->
-                  <Border
-                    Background="{StaticResource Background.App}"
-                    BorderBrush="{StaticResource Border.Subtle}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource Radius.Pill}"
-                    Padding="{StaticResource Padding.Pill}">
-                    <TextBlock
-                      Style="{StaticResource CaptionTextStyle}"
-                      Text="{Binding FileSystemBadge}" />
                   </Border>
                 </StackPanel>
               </Grid>
@@ -371,25 +358,14 @@
                   Text="{Binding FreeSpaceSummary}" />
               </Grid>
 
-              <!-- Footer: Volume Serial ID & Scan Action -->
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock
-                  Grid.Column="0"
-                  VerticalAlignment="Center"
-                  Style="{StaticResource CaptionTextStyle}"
-                  Text="{Binding VolumeId, StringFormat='Volume ID: {0}'}" />
-                <Button
-                  Grid.Column="1"
-                  Command="{Binding DataContext.ScanDriveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                  CommandParameter="{Binding}"
-                  Content="Scan Drive"
-                  IsEnabled="{Binding CanScan}"
-                  Style="{StaticResource PrimaryButtonStyle}" />
-              </Grid>
+              <!-- Footer: Scan Action -->
+              <Button
+                HorizontalAlignment="Right"
+                Command="{Binding DataContext.ScanDriveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                CommandParameter="{Binding}"
+                Content="Scan Drive"
+                IsEnabled="{Binding CanScan}"
+                Style="{StaticResource PrimaryButtonStyle}" />
             </StackPanel>
           </Border>
         </DataTemplate>

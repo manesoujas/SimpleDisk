@@ -10,11 +10,13 @@ namespace SimpleDisk.Infrastructure.Drives;
 /// </summary>
 public sealed class WindowsDriveService : IDriveService, IDisposable
 {
-    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(2500);
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(5000);
+    private static readonly TimeSpan HotplugDebounceInterval = TimeSpan.FromMilliseconds(350);
 
     private readonly ILogger<WindowsDriveService> _logger;
     private readonly object _timerLock = new();
     private Timer? _pollTimer;
+    private Timer? _hotplugDebounceTimer;
     private string _lastDriveSignature = string.Empty;
     private bool _disposed;
 
@@ -95,6 +97,36 @@ public sealed class WindowsDriveService : IDriveService, IDisposable
         {
             _pollTimer?.Dispose();
             _pollTimer = null;
+            _hotplugDebounceTimer?.Dispose();
+            _hotplugDebounceTimer = null;
+        }
+    }
+
+    public void NotifyTopologyChanged(char? affectedDriveLetter = null)
+    {
+        lock (_timerLock)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _logger.LogDebug(
+                "Received OS drive topology change notification (DriveLetter={DriveLetter}); scheduling debounced refresh.",
+                affectedDriveLetter?.ToString() ?? "Any");
+
+            if (_hotplugDebounceTimer is null)
+            {
+                _hotplugDebounceTimer = new Timer(
+                    OnHotplugDebounceElapsed,
+                    state: null,
+                    dueTime: HotplugDebounceInterval,
+                    period: Timeout.InfiniteTimeSpan);
+            }
+            else
+            {
+                _hotplugDebounceTimer.Change(HotplugDebounceInterval, Timeout.InfiniteTimeSpan);
+            }
         }
     }
 
@@ -107,6 +139,25 @@ public sealed class WindowsDriveService : IDriveService, IDisposable
 
         _disposed = true;
         StopWatching();
+    }
+
+    private void OnHotplugDebounceElapsed(object? state)
+    {
+        try
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _lastDriveSignature = ComputeDriveSignature();
+            _logger.LogInformation("Processing debounced OS drive topology change notification.");
+            DrivesChanged?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogDebug(ex, "Transient error while handling hotplug drive change.");
+        }
     }
 
     private void OnPollTimerTick(object? state)

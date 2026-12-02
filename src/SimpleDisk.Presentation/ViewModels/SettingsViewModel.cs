@@ -121,6 +121,13 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         AnonymizeExportedPaths = true;
         ExcludedPathsDelimited = string.Empty;
         Theme = AppSettings.LockedThemeName;
+
+        // Also reset rule exclusions to ensure a full rule reset
+        var current = await _settingsService.GetSettingsAsync().ConfigureAwait(true);
+        current.DisabledRuleIdsDelimited = string.Empty;
+        current.ExcludedPathsDelimited = string.Empty;
+        await _settingsService.SaveSettingsAsync(current).ConfigureAwait(true);
+
         await SaveAsync().ConfigureAwait(true);
         StatusMessage = "Settings reset to safe defaults and saved.";
     }

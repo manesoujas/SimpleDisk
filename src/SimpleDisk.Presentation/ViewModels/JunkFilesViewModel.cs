@@ -78,6 +78,9 @@ public sealed partial class JunkFilesViewModel : PageViewModelBase
     private bool _hasRecommendations;
 
     [ObservableProperty]
+    private bool _isAnalyzing;
+
+    [ObservableProperty]
     private string _totalJunkBytesText = "0 B";
 
     [ObservableProperty]
@@ -118,6 +121,11 @@ public sealed partial class JunkFilesViewModel : PageViewModelBase
     [RelayCommand]
     public async Task EvaluateJunkRulesAsync()
     {
+        if (IsAnalyzing)
+        {
+            return;
+        }
+
         var session = _scanService.LatestSession;
         if (session is null)
         {
@@ -126,6 +134,11 @@ public sealed partial class JunkFilesViewModel : PageViewModelBase
             return;
         }
 
+        IsAnalyzing = true;
+        StatusMessage = $"Evaluating junk rules on {session.Drive.DisplayName}...";
+
+        try
+        {
         var allRecs = await _recommendationEngine.EvaluateAsync(
             session,
             _duplicateDetector.LatestResult).ConfigureAwait(true);
@@ -151,6 +164,11 @@ public sealed partial class JunkFilesViewModel : PageViewModelBase
         StatusMessage = HasRecommendations
             ? $"Detected {allRecs.Count} explainable recommendation group(s) ({TotalJunkBytesText} total) on {session.Drive.DisplayName}."
             : $"No junk or expendable files detected on {session.Drive.DisplayName}.";
+        }
+        finally
+        {
+            IsAnalyzing = false;
+        }
     }
 
     [RelayCommand]

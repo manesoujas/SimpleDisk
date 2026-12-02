@@ -401,8 +401,10 @@ public sealed partial class CleanupAssistantViewModel : PageViewModelBase
 
             if (report.IsDryRun)
             {
-                IsDryRun = false;
-                StatusMessage = "Dry-Run Preview verified all pre-flight checks without modifying any files. Click 'Execute Confirmed Cleanup Plan' to apply.";
+                // Keep IsDryRun = true — the user must explicitly uncheck it to proceed to live execution.
+                // Auto-switching to live mode after a dry-run is a footgun: the next button press
+                // would immediately delete/quarantine files without further confirmation.
+                StatusMessage = "Dry-Run Preview complete — no files modified. Uncheck 'Dry-Run Preview Mode' above, then click the button again to execute the confirmed plan.";
             }
             else
             {

@@ -1,15 +1,37 @@
 <Project>
+  <!-- Product identity — shared across all projects in the solution -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <Product>SimpleDisk</Product>
+    <Company>SimpleDisk</Company>
+    <Copyright>Copyright © 2024 SimpleDisk. All rights reserved.</Copyright>
+    <Authors>SimpleDisk</Authors>
+    <Description>Safe, local-only disk space analyzer and cleanup assistant for Windows</Description>
+    <NeutralLanguage>en-US</NeutralLanguage>
+  </PropertyGroup>
+
   <PropertyGroup>
     <LangVersion>14.0</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <UseSharedCompilation>false</UseSharedCompilation>
     <NoWarn>$(NoWarn);CA1848;CA1873;CA1812;CA1014</NoWarn>
+  </PropertyGroup>
+
+  <!-- Release hardening -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
   <ItemGroup>
     <!-- Microsoft.EntityFrameworkCore.Sqlite 10.0.5 transitively pulls SQLitePCLRaw.lib.e_sqlite3 2.1.11 -->

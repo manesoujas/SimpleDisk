@@ -21,6 +21,10 @@ public sealed record DriveDescriptor
 
     public required DriveKind Kind { get; init; }
 
+    public StorageBusKind BusKind { get; init; } = StorageBusKind.Unknown;
+
+    public string? LegacySerialVolumeId { get; init; }
+
     public required bool IsWritable { get; init; }
 
     public required bool IsReadOnly { get; init; }

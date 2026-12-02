@@ -5,6 +5,7 @@ using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using SimpleDisk.Application.Abstractions;
 using SimpleDisk.Application.Models;
 using SimpleDisk.Core.Analysis;
@@ -78,6 +79,7 @@ public sealed partial class LargeFilesViewModel : PageViewModelBase
     private readonly ISettingsService _settingsService;
     private readonly ICleanupBasket _cleanupBasket;
     private readonly INavigationService _navigationService;
+    private readonly ILogger<LargeFilesViewModel> _logger;
     private bool _thresholdInitialized;
 
     [ObservableProperty]
@@ -115,7 +117,8 @@ public sealed partial class LargeFilesViewModel : PageViewModelBase
         IStorageAnalyzer storageAnalyzer,
         ISettingsService settingsService,
         ICleanupBasket cleanupBasket,
-        INavigationService navigationService)
+        INavigationService navigationService,
+        ILogger<LargeFilesViewModel> logger)
         : base(
             pageKey: AppPage.LargeFiles,
             title: "Large Files",
@@ -129,6 +132,7 @@ public sealed partial class LargeFilesViewModel : PageViewModelBase
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
         _cleanupBasket = cleanupBasket ?? throw new ArgumentNullException(nameof(cleanupBasket));
         _navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
         CategoryOptions =
         [
@@ -154,7 +158,17 @@ public sealed partial class LargeFilesViewModel : PageViewModelBase
             var app = System.Windows.Application.Current;
             if (app?.Dispatcher is not null)
             {
-                _ = app.Dispatcher.InvokeAsync(async () => await LoadLargeFilesAsync().ConfigureAwait(true));
+                _ = app.Dispatcher.InvokeAsync(async () =>
+                {
+                    try
+                    {
+                        await LoadLargeFilesAsync().ConfigureAwait(true);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Failed to reload Large Files after scan completed.");
+                    }
+                });
             }
         };
     }

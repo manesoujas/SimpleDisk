@@ -141,3 +141,4 @@ public sealed class CleanupExecutionReport
         .Where(r => r.Outcome == CleanupItemOutcomeStatus.Succeeded)
         .Sum(r => r.SizeBytes);
 }
+

@@ -77,30 +77,52 @@
       BorderThickness="1"
       CornerRadius="{StaticResource Radius.Control}"
       Padding="{StaticResource Padding.CardCompact}">
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <TextBlock
-          Grid.Column="0"
-          VerticalAlignment="Center"
-          Style="{StaticResource BodyTextStyle}"
-          Text="{Binding StatusMessage}" />
-        <Button
-          Grid.Column="1"
-          Command="{Binding GoToDashboardCommand}"
-          Content="Go to Dashboard"
-          Style="{StaticResource SecondaryButtonStyle}" />
-      </Grid>
+      <StackPanel>
+        <ProgressBar
+          Height="4"
+          Margin="0,0,0,8"
+          Background="Transparent"
+          Foreground="{StaticResource Accent.Primary}"
+          IsIndeterminate="{Binding IsAnalyzing}"
+          Maximum="1"
+          Value="0"
+          Visibility="{Binding IsAnalyzing, Converter={StaticResource BoolToVis}}" />
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock
+            Grid.Column="0"
+            VerticalAlignment="Center"
+            Style="{StaticResource BodyTextStyle}"
+            Text="{Binding StatusMessage}" />
+          <Button
+            Grid.Column="1"
+            Command="{Binding GoToDashboardCommand}"
+            Content="Go to Dashboard"
+            Style="{StaticResource SecondaryButtonStyle}" />
+        </Grid>
+      </StackPanel>
     </Border>
 
     <!-- Detected Junk & Recommendation Rules List -->
-    <ItemsControl
+    <ScrollViewer
+      MaxHeight="640"
       Margin="{StaticResource Margin.Bottom.24}"
-      ItemsSource="{Binding Recommendations}"
+      VerticalScrollBarVisibility="Auto"
       Visibility="{Binding HasRecommendations, Converter={StaticResource BoolToVis}}">
-      <ItemsControl.ItemTemplate>
+      <ItemsControl
+        ItemsSource="{Binding Recommendations}"
+        ScrollViewer.CanContentScroll="True"
+        VirtualizingPanel.IsVirtualizing="True"
+        VirtualizingPanel.ScrollUnit="Item">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <VirtualizingStackPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
         <DataTemplate DataType="{x:Type vm:JunkRecommendationItemViewModel}">
           <Border Margin="{StaticResource Margin.Bottom.16}" Style="{StaticResource DashboardCardStyle}">
             <StackPanel>
@@ -156,10 +178,10 @@
                   Text="{Binding FileCountAndSizeText}" />
               </Grid>
 
-              <!-- Explainability Box: Why & What Happens If Removed -->
+              <!-- Why &amp; Impact Info Box -->
               <Border
                 Margin="{StaticResource Margin.Bottom.12}"
-                Background="{StaticResource Background.App}"
+                Background="{StaticResource Background.Elevated}"
                 BorderBrush="{StaticResource Border.Subtle}"
                 BorderThickness="1"
                 CornerRadius="{StaticResource Radius.Control}"
@@ -198,10 +220,11 @@
           </Border>
         </DataTemplate>
       </ItemsControl.ItemTemplate>
-    </ItemsControl>
+      </ItemsControl>
+    </ScrollViewer>
 
     <!-- Explainable Safety Card -->
-    <Border Style="{StaticResource DashboardCardStyle}">
+    <Border Style="{StaticResource DashboardCardStyle}" Visibility="{Binding HasRecommendations, Converter={StaticResource BoolToVis}, ConverterParameter=Inverse}">
       <StackPanel MaxWidth="680" HorizontalAlignment="Left">
         <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.12}">
           <ui:SymbolIcon
@@ -209,10 +232,15 @@
             FontSize="24"
             Foreground="{StaticResource Accent.Primary}"
             Symbol="Broom24" />
-          <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" Text="{Binding EmptyStateTitle}" />
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" Text="Clean Safe Temporary Files &amp; Caches" />
         </StackPanel>
-        <TextBlock Margin="{StaticResource Margin.Bottom.12}" Style="{StaticResource SecondaryBodyTextStyle}" Text="{Binding EmptyStateMessage}" />
-        <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding EmptyStateHint}" />
+        <TextBlock Margin="{StaticResource Margin.Bottom.12}" Style="{StaticResource SecondaryBodyTextStyle}" Text="SimpleDisk detects temporary files, web browser caches, crash dumps, and OS leftovers with clear safety ratings." />
+        <TextBlock Margin="{StaticResource Margin.Bottom.16}" Style="{StaticResource CaptionTextStyle}" Text="Browser cookies, passwords, history, and personal documents are never touched." />
+        <Button
+          HorizontalAlignment="Left"
+          Command="{Binding GoToDashboardCommand}"
+          Content="Scan a Drive to Detect Junk"
+          Style="{StaticResource PrimaryButtonStyle}" />
       </StackPanel>
     </Border>
   </StackPanel>

@@ -9,11 +9,9 @@ namespace SimpleDisk.Infrastructure.Cleanup;
 /// <summary>
 /// Persists quarantine items and cleanup operation history in SQLite via EF Core.
 /// </summary>
-public sealed class SqliteQuarantineStore : IQuarantineStore, IDisposable
+public sealed class SqliteQuarantineStore : IQuarantineStore
 {
     private readonly IDbContextFactory<SimpleDiskDbContext> _dbContextFactory;
-    private readonly SemaphoreSlim _initLock = new(1, 1);
-    private bool _initialized;
 
     public SqliteQuarantineStore(IDbContextFactory<SimpleDiskDbContext> dbContextFactory)
     {
@@ -124,33 +122,8 @@ public sealed class SqliteQuarantineStore : IQuarantineStore, IDisposable
         await db.Database.ExecuteSqlRawAsync("DELETE FROM AppSettings;", cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task EnsureMigratedAsync(CancellationToken cancellationToken)
+    private Task EnsureMigratedAsync(CancellationToken cancellationToken)
     {
-        if (_initialized)
-        {
-            return;
-        }
-
-        await _initLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            if (_initialized)
-            {
-                return;
-            }
-
-            await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-            await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-            _initialized = true;
-        }
-        finally
-        {
-            _initLock.Release();
-        }
-    }
-
-    public void Dispose()
-    {
-        _initLock.Dispose();
+        return SqliteDatabaseInitializer.EnsureInitializedAsync(_dbContextFactory, cancellationToken);
     }
 }

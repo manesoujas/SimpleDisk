@@ -59,3 +59,4 @@ public interface IReportExporter
 
     string AnonymizePath(string path, bool enabled = true);
 }
+

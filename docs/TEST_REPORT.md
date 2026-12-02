@@ -22,3 +22,4 @@
 6. **Removable Drive Quarantine & Restore:**
    - Removable drives (`DriveKind.Removable` / `DriveKind.External`) never copy across volumes and use same-volume `.SimpleDisk_Quarantine\<OperationId>\`.
    - Restoring a quarantined file (`RestoreQuarantineItemAsync`) never overwrites a newer conflicting file at the original path (appends `(restored)` suffix).
+

@@ -28,5 +28,11 @@ public interface IDriveService
     /// Stops monitoring for drive arrival and removal events.
     /// </summary>
     void StopWatching();
+
+    /// <summary>
+    /// Signals an OS-level volume arrival or removal notification (such as WM_DEVICECHANGE)
+    /// so connected drives can refresh immediately with debouncing.
+    /// </summary>
+    void NotifyTopologyChanged(char? affectedDriveLetter = null);
 }
 

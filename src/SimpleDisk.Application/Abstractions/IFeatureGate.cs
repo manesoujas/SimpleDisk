@@ -9,3 +9,4 @@ public interface IFeatureGate
 
     bool CanExportReports { get; }
 }
+

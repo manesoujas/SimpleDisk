@@ -9,12 +9,10 @@ namespace SimpleDisk.Infrastructure.Services;
 /// <summary>
 /// SQLite-backed store for scan summary records (<see cref="ScanRecord"/>).
 /// </summary>
-public sealed class SqliteScanHistoryStore : IScanHistoryStore, IDisposable
+public sealed class SqliteScanHistoryStore : IScanHistoryStore
 {
     private readonly IDbContextFactory<SimpleDiskDbContext> _dbContextFactory;
     private readonly ILogger<SqliteScanHistoryStore> _logger;
-    private readonly SemaphoreSlim _initLock = new(1, 1);
-    private bool _isInitialized;
 
     public SqliteScanHistoryStore(
         IDbContextFactory<SimpleDiskDbContext> dbContextFactory,
@@ -66,34 +64,9 @@ public sealed class SqliteScanHistoryStore : IScanHistoryStore, IDisposable
         return recent.Count > 0 ? recent[0] : null;
     }
 
-    private async Task EnsureInitializedAsync(CancellationToken cancellationToken)
+    private Task EnsureInitializedAsync(CancellationToken cancellationToken)
     {
-        if (_isInitialized)
-        {
-            return;
-        }
-
-        await _initLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            if (_isInitialized)
-            {
-                return;
-            }
-
-            await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-            await dbContext.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-            _isInitialized = true;
-        }
-        finally
-        {
-            _initLock.Release();
-        }
-    }
-
-    public void Dispose()
-    {
-        _initLock.Dispose();
+        return SqliteDatabaseInitializer.EnsureInitializedAsync(_dbContextFactory, cancellationToken);
     }
 }
 

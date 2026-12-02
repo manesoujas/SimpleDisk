@@ -15,3 +15,4 @@
 ## 3. Recycle Bin vs. Removable Quarantine
 - **Internal Fixed Drives:** Files move to the Windows Recycle Bin so you can restore them anytime from Windows Explorer.
 - **Removable / USB Drives:** Files move to `.SimpleDisk_Quarantine` on the **same volume** (instant move, zero cross-drive copying) and can be restored from **Cleanup Assistant**.
+

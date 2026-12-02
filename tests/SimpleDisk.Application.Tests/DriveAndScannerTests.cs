@@ -110,6 +110,151 @@ public sealed class DriveAndScannerTests
     }
 
     [Fact]
+    public void DriveCapabilityMapper_ShouldClassifyNtfsUsbDriveAsExternal_AndPreferVolumeGuid()
+    {
+        const string expectedGuid = "GUID:12345678-9ABC-DEF0-1234-56789ABCDEF0";
+
+        // 1. NTFS external USB SSD reporting DriveType.Fixed with BusTypeUsb
+        var usbNtfsMeta = new Win32VolumeInterop.VolumeMetadata(
+            SerialNumberHex: "ABCD-1234",
+            VolumeName: "Samsung T7",
+            FileSystemName: "NTFS",
+            FileSystemFlags: Win32VolumeInterop.FileSupportsHardLinks,
+            LastWin32Error: 0,
+            Succeeded: true,
+            VolumeGuidId: expectedGuid,
+            BusKind: StorageBusKind.Usb,
+            IsRemovableMedia: false);
+
+        var usbNtfsDrive = DriveCapabilityMapper.Map(new DriveCapabilityMapper.RawDriveSnapshot(
+            RootPath: @"E:\",
+            DriveType: DriveType.Fixed,
+            IsReady: true,
+            FallbackLabel: "Samsung T7",
+            FallbackFileSystem: "NTFS",
+            TotalBytes: 1_000_000_000_000L,
+            FreeBytes: 400_000_000_000L,
+            HasRecycleBinFolderOnDisk: true,
+            VolumeMetadata: usbNtfsMeta));
+
+        usbNtfsDrive.Kind.Should().Be(DriveKind.External);
+        usbNtfsDrive.BusKind.Should().Be(StorageBusKind.Usb);
+        usbNtfsDrive.VolumeId.Should().Be(expectedGuid);
+        usbNtfsDrive.LegacySerialVolumeId.Should().Be("ABCD-1234");
+        usbNtfsDrive.SupportsHardLinks.Should().BeTrue();
+
+        // 2. Internal NVMe fixed volume
+        var nvmeMeta = new Win32VolumeInterop.VolumeMetadata(
+            SerialNumberHex: "1122-3344",
+            VolumeName: "Data",
+            FileSystemName: "NTFS",
+            FileSystemFlags: Win32VolumeInterop.FileSupportsHardLinks,
+            LastWin32Error: 0,
+            Succeeded: true,
+            VolumeGuidId: null,
+            BusKind: StorageBusKind.Nvme,
+            IsRemovableMedia: false);
+
+        var nvmeDrive = DriveCapabilityMapper.Map(new DriveCapabilityMapper.RawDriveSnapshot(
+            RootPath: @"D:\",
+            DriveType: DriveType.Fixed,
+            IsReady: true,
+            FallbackLabel: "Data",
+            FallbackFileSystem: "NTFS",
+            TotalBytes: 2_000_000_000_000L,
+            FreeBytes: 1_200_000_000_000L,
+            HasRecycleBinFolderOnDisk: true,
+            VolumeMetadata: nvmeMeta));
+
+        nvmeDrive.Kind.Should().Be(DriveKind.Internal);
+        nvmeDrive.BusKind.Should().Be(StorageBusKind.Nvme);
+        nvmeDrive.VolumeId.Should().Be("1122-3344");
+        nvmeDrive.LegacySerialVolumeId.Should().Be("1122-3344");
+
+        // 3. System drive always remains Internal for safety even if bus reports USB
+        var systemDriveRoot = (Environment.GetEnvironmentVariable("SystemDrive") ?? "C:") + "\\";
+        var systemDrive = DriveCapabilityMapper.Map(new DriveCapabilityMapper.RawDriveSnapshot(
+            RootPath: systemDriveRoot,
+            DriveType: DriveType.Fixed,
+            IsReady: true,
+            FallbackLabel: "Windows",
+            FallbackFileSystem: "NTFS",
+            TotalBytes: 500_000_000_000L,
+            FreeBytes: 100_000_000_000L,
+            HasRecycleBinFolderOnDisk: true,
+            VolumeMetadata: usbNtfsMeta));
+
+        systemDrive.Kind.Should().Be(DriveKind.Internal);
+    }
+
+    [Fact]
+    public void Win32VolumeInterop_ShouldFormatVolumeGuid_AndMapWin32BusTypes()
+    {
+        Win32VolumeInterop.FormatVolumeGuidId(@"\\?\Volume{12345678-9abc-def0-1234-56789abcdef0}\")
+            .Should().Be("GUID:12345678-9ABC-DEF0-1234-56789ABCDEF0");
+
+        Win32VolumeInterop.FormatVolumeGuidId(null).Should().BeNull();
+        Win32VolumeInterop.FormatVolumeGuidId(@"\\?\Volume{not-a-guid}\").Should().BeNull();
+
+        Win32VolumeInterop.MapWin32BusType(7).Should().Be(StorageBusKind.Usb);
+        Win32VolumeInterop.MapWin32BusType(11).Should().Be(StorageBusKind.Sata);
+        Win32VolumeInterop.MapWin32BusType(12).Should().Be(StorageBusKind.Sd);
+        Win32VolumeInterop.MapWin32BusType(17).Should().Be(StorageBusKind.Nvme);
+        Win32VolumeInterop.MapWin32BusType(8).Should().Be(StorageBusKind.Raid);
+        Win32VolumeInterop.MapWin32BusType(14).Should().Be(StorageBusKind.Virtual);
+        Win32VolumeInterop.MapWin32BusType(999).Should().Be(StorageBusKind.Unknown);
+    }
+
+    [Fact]
+    public void FileSystemScanner_ShouldChooseBusAwareParallelism()
+    {
+        var usbExternal = CreateSandboxDriveDescriptor(@"E:\") with
+        {
+            Kind = DriveKind.External,
+            BusKind = StorageBusKind.Usb
+        };
+        var nvmeInternal = CreateSandboxDriveDescriptor(@"C:\") with
+        {
+            Kind = DriveKind.Internal,
+            BusKind = StorageBusKind.Nvme
+        };
+        var sataInternal = CreateSandboxDriveDescriptor(@"D:\") with
+        {
+            Kind = DriveKind.Internal,
+            BusKind = StorageBusKind.Sata
+        };
+
+        FileSystemScanner.DetermineMaxParallelism(usbExternal).Should().Be(2);
+        FileSystemScanner.DetermineMaxParallelism(nvmeInternal).Should().BeInRange(4, 8);
+        FileSystemScanner.DetermineMaxParallelism(sataInternal).Should().BeInRange(2, 4);
+    }
+
+    [Fact]
+    public async Task WindowsDriveService_NotifyTopologyChanged_ShouldDebounceRapidEvents()
+    {
+        using var service = new WindowsDriveService(NullLogger<WindowsDriveService>.Instance);
+        var eventCount = 0;
+        var fired = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        service.DrivesChanged += (_, _) =>
+        {
+            Interlocked.Increment(ref eventCount);
+            fired.TrySetResult();
+        };
+
+        for (var i = 0; i < 5; i++)
+        {
+            service.NotifyTopologyChanged('E');
+            await Task.Delay(25);
+        }
+
+        await fired.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        await Task.Delay(200);
+
+        Volatile.Read(ref eventCount).Should().Be(1);
+    }
+
+    [Fact]
     public async Task FileSystemScanner_ShouldIndexFilesAccurately_SkipReparsePoints_AndPersistSummary()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"simpledisk_scan_{Guid.NewGuid():N}");

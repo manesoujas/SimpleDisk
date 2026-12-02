@@ -23,3 +23,4 @@
 ## 4. Elevation & Least Privilege — **PASS**
 
 - SimpleDisk runs `asInvoker` (standard user privilege) and never prompts for UAC administrator elevation. Inaccessible OS folders are recorded in the scan error counter and skipped cleanly.
+

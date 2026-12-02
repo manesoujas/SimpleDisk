@@ -181,11 +181,22 @@
     </Border>
 
     <!-- Duplicate Groups List -->
-    <ItemsControl
+    <ScrollViewer
+      MaxHeight="640"
       Margin="{StaticResource Margin.Bottom.24}"
-      ItemsSource="{Binding Groups}"
+      VerticalScrollBarVisibility="Auto"
       Visibility="{Binding HasResults, Converter={StaticResource BoolToVis}}">
-      <ItemsControl.ItemTemplate>
+      <ItemsControl
+        ItemsSource="{Binding Groups}"
+        ScrollViewer.CanContentScroll="True"
+        VirtualizingPanel.IsVirtualizing="True"
+        VirtualizingPanel.ScrollUnit="Item">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <VirtualizingStackPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
         <DataTemplate DataType="{x:Type vm:DuplicateGroupViewModel}">
           <Border Margin="{StaticResource Margin.Bottom.16}" Style="{StaticResource DashboardCardStyle}">
             <StackPanel>
@@ -244,7 +255,7 @@
                   <DataTemplate DataType="{x:Type vm:DuplicateFileItemViewModel}">
                     <Border
                       Margin="{StaticResource Margin.Bottom.8}"
-                      Background="{StaticResource Background.App}"
+                      Background="{StaticResource Background.Elevated}"
                       BorderBrush="{StaticResource Border.Subtle}"
                       BorderThickness="1"
                       CornerRadius="{StaticResource Radius.Control}"
@@ -315,7 +326,7 @@
                           <Button
                             Command="{Binding OpenContainingFolderCommand}"
                             Content="Open Folder"
-                            Style="{StaticResource SecondaryButtonStyle}" />
+                            Style="{StaticResource SmallButtonStyle}" />
                         </StackPanel>
                       </Grid>
                     </Border>
@@ -326,10 +337,11 @@
           </Border>
         </DataTemplate>
       </ItemsControl.ItemTemplate>
-    </ItemsControl>
+      </ItemsControl>
+    </ScrollViewer>
 
-    <!-- Safety Explanation Card -->
-    <Border Style="{StaticResource DashboardCardStyle}">
+    <!-- Safety Explanation & Quick Scan Card -->
+    <Border Style="{StaticResource DashboardCardStyle}" Visibility="{Binding HasResults, Converter={StaticResource BoolToVis}, ConverterParameter=Inverse}">
       <StackPanel MaxWidth="680" HorizontalAlignment="Left">
         <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.12}">
           <ui:SymbolIcon
@@ -337,10 +349,15 @@
             FontSize="24"
             Foreground="{StaticResource Accent.Primary}"
             Symbol="Copy24" />
-          <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" Text="{Binding EmptyStateTitle}" />
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" Text="Find Identical Duplicate Files" />
         </StackPanel>
-        <TextBlock Margin="{StaticResource Margin.Bottom.12}" Style="{StaticResource SecondaryBodyTextStyle}" Text="{Binding EmptyStateMessage}" />
-        <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding EmptyStateHint}" />
+        <TextBlock Margin="{StaticResource Margin.Bottom.12}" Style="{StaticResource SecondaryBodyTextStyle}" Text="Locate duplicate files wasting storage with size grouping and full SHA-256 verification. One original copy is always preserved as the keeper." />
+        <TextBlock Margin="{StaticResource Margin.Bottom.16}" Style="{StaticResource CaptionTextStyle}" Text="Zero-byte files, protected system folders, and NTFS hard links are automatically excluded." />
+        <Button
+          HorizontalAlignment="Left"
+          Command="{Binding GoToDashboardCommand}"
+          Content="Scan a Drive First"
+          Style="{StaticResource PrimaryButtonStyle}" />
       </StackPanel>
     </Border>
   </StackPanel>

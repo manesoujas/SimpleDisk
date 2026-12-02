@@ -130,7 +130,7 @@
                 <DataTemplate DataType="{x:Type vm:ComparisonDeltaRowViewModel}">
                   <Border
                     Margin="{StaticResource Margin.Bottom.4}"
-                    Background="{StaticResource Background.App}"
+                    Background="{StaticResource Background.Elevated}"
                     BorderBrush="{StaticResource Border.Subtle}"
                     BorderThickness="1"
                     CornerRadius="{StaticResource Radius.Control}"
@@ -157,7 +157,7 @@
                 <DataTemplate DataType="{x:Type vm:ComparisonDeltaRowViewModel}">
                   <Border
                     Margin="{StaticResource Margin.Bottom.4}"
-                    Background="{StaticResource Background.App}"
+                    Background="{StaticResource Background.Elevated}"
                     BorderBrush="{StaticResource Border.Subtle}"
                     BorderThickness="1"
                     CornerRadius="{StaticResource Radius.Control}"
@@ -207,7 +207,7 @@
                     Text="{Binding DriveDisplay}" />
                   <Border
                     Margin="{StaticResource Margin.Right.8}"
-                    Background="{StaticResource Background.App}"
+                    Background="{StaticResource Background.Elevated}"
                     BorderBrush="{StaticResource Border.Subtle}"
                     BorderThickness="1"
                     CornerRadius="{StaticResource Radius.Pill}"
@@ -215,7 +215,7 @@
                     <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding StatusText}" />
                   </Border>
                   <Border
-                    Background="{StaticResource Background.App}"
+                    Background="{StaticResource Background.Elevated}"
                     BorderBrush="{StaticResource Border.Subtle}"
                     BorderThickness="1"
                     CornerRadius="{StaticResource Radius.Pill}"
@@ -274,7 +274,7 @@
             <DataTemplate DataType="{x:Type vm:CleanupHistoryRowViewModel}">
               <Border
                 Margin="{StaticResource Margin.Bottom.8}"
-                Background="{StaticResource Background.App}"
+                Background="{StaticResource Background.Elevated}"
                 BorderBrush="{StaticResource Border.Subtle}"
                 BorderThickness="1"
                 CornerRadius="{StaticResource Radius.Control}"

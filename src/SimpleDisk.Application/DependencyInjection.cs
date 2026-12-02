@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IFeatureGate, DefaultFeatureGate>();
         services.AddSingleton<IStorageAnalyzer, StorageAnalyzer>();
+        services.AddSingleton<IFileSearchService, InMemoryFileSearchService>();
         services.AddSingleton<ICleanupBasket, InMemoryCleanupBasket>();
 
         // Register all allowlist-based recommendation rules
@@ -34,6 +35,10 @@ public static class DependencyInjection
         services.AddSingleton<IRecommendationRule, RemovableDriveJunkRule>();
         services.AddSingleton<IRecommendationRule, DuplicateFilesRecommendationRule>();
         services.AddSingleton<IRecommendationRule, StaleLargeFilesRule>();
+        services.AddSingleton<IRecommendationRule, NodeModulesRule>();
+        services.AddSingleton<IRecommendationRule, DotNetBuildArtifactsRule>();
+        services.AddSingleton<IRecommendationRule, PythonPycacheRule>();
+        services.AddSingleton<IRecommendationRule, SteamShaderCacheRule>();
         services.AddSingleton<IRecommendationRule, CleanupBasketRecommendationRule>();
 
         services.AddSingleton<IRecommendationEngine, RecommendationEngine>();

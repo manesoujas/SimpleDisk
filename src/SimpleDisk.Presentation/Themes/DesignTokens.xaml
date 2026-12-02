@@ -4,13 +4,16 @@
   xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
   <!-- Raw Color Tokens -->
-  <Color x:Key="Color.Background.App">#16181D</Color>
-  <Color x:Key="Color.Background.Sidebar">#1B1E24</Color>
-  <Color x:Key="Color.Background.Card">#21252C</Color>
-  <Color x:Key="Color.Background.CardHover">#272C35</Color>
-  <Color x:Key="Color.Border.Subtle">#2E333D</Color>
-  <Color x:Key="Color.Text.Primary">#E8EAED</Color>
-  <Color x:Key="Color.Text.Secondary">#9AA0AB</Color>
+  <Color x:Key="Color.Background.App">#15171C</Color>
+  <Color x:Key="Color.Background.Sidebar">#1A1D23</Color>
+  <Color x:Key="Color.Background.Card">#20242B</Color>
+  <Color x:Key="Color.Background.CardHover">#262B34</Color>
+  <Color x:Key="Color.Background.Elevated">#282D36</Color>
+  <Color x:Key="Color.Background.NavActive">#1C2638</Color>
+  <Color x:Key="Color.Border.Subtle">#2C313B</Color>
+  <Color x:Key="Color.Border.Accent">#3B82F628</Color>
+  <Color x:Key="Color.Text.Primary">#E9EAED</Color>
+  <Color x:Key="Color.Text.Secondary">#8F96A3</Color>
   <Color x:Key="Color.Accent.Primary">#3B82F6</Color>
   <Color x:Key="Color.Accent.Hover">#5B9BFF</Color>
   <Color x:Key="Color.Status.Safe">#34D399</Color>
@@ -22,7 +25,10 @@
   <SolidColorBrush x:Key="Background.Sidebar" Color="{StaticResource Color.Background.Sidebar}" />
   <SolidColorBrush x:Key="Background.Card" Color="{StaticResource Color.Background.Card}" />
   <SolidColorBrush x:Key="Background.CardHover" Color="{StaticResource Color.Background.CardHover}" />
+  <SolidColorBrush x:Key="Background.Elevated" Color="{StaticResource Color.Background.Elevated}" />
+  <SolidColorBrush x:Key="Background.NavActive" Color="{StaticResource Color.Background.NavActive}" />
   <SolidColorBrush x:Key="Border.Subtle" Color="{StaticResource Color.Border.Subtle}" />
+  <SolidColorBrush x:Key="Border.Accent" Color="{StaticResource Color.Border.Accent}" />
   <SolidColorBrush x:Key="Text.Primary" Color="{StaticResource Color.Text.Primary}" />
   <SolidColorBrush x:Key="Text.Secondary" Color="{StaticResource Color.Text.Secondary}" />
   <SolidColorBrush x:Key="Accent.Primary" Color="{StaticResource Color.Accent.Primary}" />
@@ -54,18 +60,21 @@
   <sys:Double x:Key="Space.24">24</sys:Double>
   <sys:Double x:Key="Space.32">32</sys:Double>
 
-  <Thickness x:Key="Padding.Card">24</Thickness>
-  <Thickness x:Key="Padding.CardCompact">16</Thickness>
-  <Thickness x:Key="Padding.Page">32,24,32,32</Thickness>
-  <Thickness x:Key="Padding.Sidebar">12,16,12,16</Thickness>
+  <Thickness x:Key="Padding.Card">20</Thickness>
+  <Thickness x:Key="Padding.CardCompact">14</Thickness>
+  <Thickness x:Key="Padding.Page">28,20,28,28</Thickness>
+  <Thickness x:Key="Padding.Sidebar">10,14,10,14</Thickness>
   <Thickness x:Key="Padding.Button">16,8,16,8</Thickness>
-  <Thickness x:Key="Padding.Pill">8,4,8,4</Thickness>
+  <Thickness x:Key="Padding.Button.Compact">12,5,12,5</Thickness>
+  <Thickness x:Key="Padding.Pill">8,3,8,3</Thickness>
+  <Thickness x:Key="Margin.Bottom.2">0,0,0,2</Thickness>
   <Thickness x:Key="Margin.Bottom.4">0,0,0,4</Thickness>
   <Thickness x:Key="Margin.Bottom.8">0,0,0,8</Thickness>
   <Thickness x:Key="Margin.Bottom.12">0,0,0,12</Thickness>
   <Thickness x:Key="Margin.Bottom.16">0,0,0,16</Thickness>
   <Thickness x:Key="Margin.Bottom.24">0,0,0,24</Thickness>
   <Thickness x:Key="Margin.Bottom.32">0,0,0,32</Thickness>
+  <Thickness x:Key="Margin.Right.4">0,0,4,0</Thickness>
   <Thickness x:Key="Margin.Right.8">0,0,8,0</Thickness>
   <Thickness x:Key="Margin.Right.12">0,0,12,0</Thickness>
   <Thickness x:Key="Margin.Right.16">0,0,16,0</Thickness>
@@ -73,10 +82,10 @@
   <!-- Typography Tokens -->
   <FontFamily x:Key="Font.Primary">Segoe UI Variable Text, Segoe UI</FontFamily>
   <FontFamily x:Key="Font.Display">Segoe UI Variable Display, Segoe UI</FontFamily>
-  <sys:Double x:Key="FontSize.PageTitle">26</sys:Double>
-  <sys:Double x:Key="FontSize.MetricValue">28</sys:Double>
-  <sys:Double x:Key="FontSize.SectionTitle">18</sys:Double>
-  <sys:Double x:Key="FontSize.Body">14</sys:Double>
-  <sys:Double x:Key="FontSize.Caption">12</sys:Double>
+  <sys:Double x:Key="FontSize.PageTitle">22</sys:Double>
+  <sys:Double x:Key="FontSize.MetricValue">24</sys:Double>
+  <sys:Double x:Key="FontSize.SectionTitle">15</sys:Double>
+  <sys:Double x:Key="FontSize.Body">13</sys:Double>
+  <sys:Double x:Key="FontSize.Caption">11</sys:Double>
 </ResourceDictionary>
 

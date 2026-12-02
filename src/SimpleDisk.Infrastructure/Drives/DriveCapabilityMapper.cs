@@ -32,7 +32,13 @@ public static class DriveCapabilityMapper
             ? meta.VolumeName
             : snapshot.FallbackLabel;
 
-        var kind = DetermineDriveKind(snapshot.DriveType, snapshot.RootPath, fileSystem, snapshot.HasRecycleBinFolderOnDisk);
+        var busKind = DetermineBusKind(snapshot.DriveType, meta.BusKind);
+        var kind = DetermineDriveKind(
+            snapshot.DriveType,
+            snapshot.RootPath,
+            fileSystem,
+            snapshot.HasRecycleBinFolderOnDisk,
+            busKind);
 
         var isLocked = !snapshot.IsReady &&
                        snapshot.DriveType is DriveType.Fixed or DriveType.Removable &&
@@ -53,19 +59,25 @@ public static class DriveCapabilityMapper
                              string.Equals(fileSystem, "NTFS", StringComparison.OrdinalIgnoreCase) ||
                              string.Equals(fileSystem, "ReFS", StringComparison.OrdinalIgnoreCase));
 
-        var volumeId = !string.IsNullOrWhiteSpace(meta.SerialNumberHex) && meta.SerialNumberHex != "0000-0000"
+        var legacySerial = !string.IsNullOrWhiteSpace(meta.SerialNumberHex) && meta.SerialNumberHex != "0000-0000"
             ? meta.SerialNumberHex
-            : $"VOL-{snapshot.RootPath.TrimEnd('\\', ':')}";
+            : null;
+
+        var volumeId = !string.IsNullOrWhiteSpace(meta.VolumeGuidId)
+            ? meta.VolumeGuidId
+            : (legacySerial ?? $"VOL-{snapshot.RootPath.TrimEnd('\\', ':')}");
 
         return new DriveDescriptor
         {
             VolumeId = volumeId,
+            LegacySerialVolumeId = legacySerial,
             Label = label,
             RootPath = snapshot.RootPath,
             FileSystem = fileSystem,
             TotalBytes = snapshot.IsReady ? Math.Max(0L, snapshot.TotalBytes) : 0L,
             FreeBytes = snapshot.IsReady ? Math.Max(0L, snapshot.FreeBytes) : 0L,
             Kind = kind,
+            BusKind = busKind,
             IsWritable = isWritable,
             IsReadOnly = isReadOnly,
             IsLocked = isLocked,
@@ -74,46 +86,72 @@ public static class DriveCapabilityMapper
         };
     }
 
+    private static StorageBusKind DetermineBusKind(DriveType driveType, StorageBusKind reportedBusKind)
+    {
+        if (reportedBusKind != StorageBusKind.Unknown)
+        {
+            return reportedBusKind;
+        }
+
+        return driveType switch
+        {
+            DriveType.Network => StorageBusKind.Network,
+            DriveType.CDRom => StorageBusKind.Optical,
+            _ => StorageBusKind.Unknown
+        };
+    }
+
     private static DriveKind DetermineDriveKind(
         DriveType driveType,
         string rootPath,
         string fileSystem,
-        bool hasRecycleBinFolderOnDisk)
+        bool hasRecycleBinFolderOnDisk,
+        StorageBusKind busKind)
     {
         return driveType switch
         {
             DriveType.Removable => DriveKind.Removable,
             DriveType.Network => DriveKind.Network,
             DriveType.CDRom => DriveKind.Optical,
-            DriveType.Fixed => IsLikelyExternalFixedDrive(rootPath, fileSystem, hasRecycleBinFolderOnDisk)
-                ? DriveKind.External
-                : DriveKind.Internal,
+            DriveType.Fixed => ClassifyFixedDrive(rootPath, fileSystem, hasRecycleBinFolderOnDisk, busKind),
             _ => DriveKind.Internal
         };
     }
 
-    private static bool IsLikelyExternalFixedDrive(
+    private static DriveKind ClassifyFixedDrive(
         string rootPath,
         string fileSystem,
-        bool hasRecycleBinFolderOnDisk)
+        bool hasRecycleBinFolderOnDisk,
+        StorageBusKind busKind)
     {
         var systemDrive = Environment.GetEnvironmentVariable("SystemDrive") ?? "C:";
         if (rootPath.StartsWith(systemDrive, StringComparison.OrdinalIgnoreCase))
         {
-            return false;
+            return DriveKind.Internal;
         }
 
-        // Fixed drives formatted with exFAT or FAT32 (or lacking a system Recycle Bin on non-system letters)
-        // are typically external USB HDDs/SSDs that report DriveType.Fixed.
+        // Prefer authoritative Win32 IOCTL_STORAGE_QUERY_PROPERTY bus classification over heuristics.
+        if (busKind is StorageBusKind.Usb or StorageBusKind.Sd)
+        {
+            return DriveKind.External;
+        }
+
+        if (busKind is StorageBusKind.Nvme or StorageBusKind.Sata or StorageBusKind.Raid or StorageBusKind.Scsi)
+        {
+            return DriveKind.Internal;
+        }
+
+        // Fallback heuristic when IOCTL bus type is unavailable (e.g., virtualized/restricted hosts).
         if (string.Equals(fileSystem, "exFAT", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(fileSystem, "FAT32", StringComparison.OrdinalIgnoreCase))
         {
-            return true;
+            return DriveKind.External;
         }
 
         return !hasRecycleBinFolderOnDisk &&
                !string.Equals(fileSystem, "NTFS", StringComparison.OrdinalIgnoreCase) &&
-               !string.Equals(fileSystem, "ReFS", StringComparison.OrdinalIgnoreCase);
+               !string.Equals(fileSystem, "ReFS", StringComparison.OrdinalIgnoreCase)
+            ? DriveKind.External
+            : DriveKind.Internal;
     }
 }
-

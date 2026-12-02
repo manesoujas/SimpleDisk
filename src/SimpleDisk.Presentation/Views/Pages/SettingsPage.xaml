@@ -210,6 +210,69 @@
       </StackPanel>
     </Border>
 
+    <!-- About SimpleDisk Card -->
+    <Border Margin="{StaticResource Margin.Bottom.24}" Style="{StaticResource DashboardCardStyle}">
+      <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+        <StackPanel Orientation="Horizontal" Margin="{StaticResource Margin.Bottom.16}">
+          <Border
+            Margin="{StaticResource Margin.Right.12}"
+            Background="{StaticResource Background.NavActive}"
+            BorderBrush="{StaticResource Border.Accent}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource Radius.Control}"
+            Padding="8">
+            <ui:SymbolIcon
+              FontSize="18"
+              Foreground="{StaticResource Accent.Primary}"
+              Symbol="HardDrive20" />
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="About SimpleDisk" />
+            <TextBlock Style="{StaticResource CaptionTextStyle}" Text="{Binding AppVersionText}" />
+          </StackPanel>
+        </StackPanel>
+
+        <Grid Margin="{StaticResource Margin.Bottom.8}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="180" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Style="{StaticResource CaptionTextStyle}" Text="Data stored at" />
+          <TextBlock Grid.Column="1" Style="{StaticResource CaptionTextStyle}" Text="%LocalAppData%\SimpleDisk\" />
+        </Grid>
+
+        <Grid Margin="{StaticResource Margin.Bottom.8}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="180" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Style="{StaticResource CaptionTextStyle}" Text="Telemetry" />
+          <TextBlock Grid.Column="1" Foreground="{StaticResource Status.Safe}" Style="{StaticResource CaptionTextStyle}" Text="None — 100% local, no network calls" />
+        </Grid>
+
+        <Grid Margin="{StaticResource Margin.Bottom.16}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="180" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Style="{StaticResource CaptionTextStyle}" Text="License" />
+          <TextBlock Grid.Column="1" Style="{StaticResource CaptionTextStyle}" Text="Proprietary — all rights reserved" />
+        </Grid>
+
+        <StackPanel Orientation="Horizontal">
+          <Button
+            Margin="{StaticResource Margin.Right.12}"
+            Command="{Binding OpenLogsFolderCommand}"
+            Content="Open Logs Folder"
+            Style="{StaticResource SecondaryButtonStyle}" />
+          <Button
+            Command="{Binding CopyDiagnosticInfoCommand}"
+            Content="Copy Diagnostic Info"
+            Style="{StaticResource SecondaryButtonStyle}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
     <!-- Local Privacy & Diagnostics Card -->
     <Border Style="{StaticResource DashboardCardStyle}">
       <StackPanel MaxWidth="760" HorizontalAlignment="Left">
@@ -232,22 +295,11 @@
           Style="{StaticResource CaptionTextStyle}"
           Text="{Binding EmptyStateHint}" />
 
-        <StackPanel Orientation="Horizontal">
-          <Button
-            Margin="{StaticResource Margin.Right.12}"
-            Command="{Binding CopyDiagnosticInfoCommand}"
-            Content="Copy Diagnostic Info"
-            Style="{StaticResource SecondaryButtonStyle}" />
-          <Button
-            Margin="{StaticResource Margin.Right.12}"
-            Command="{Binding OpenLogsFolderCommand}"
-            Content="Open Logs Folder"
-            Style="{StaticResource SecondaryButtonStyle}" />
-          <Button
-            Command="{Binding SimulateExceptionCommand}"
-            Content="Simulate Unhandled Exception (Log Test)"
-            Style="{StaticResource SecondaryButtonStyle}" />
-        </StackPanel>
+        <Button
+          HorizontalAlignment="Left"
+          Command="{Binding SimulateExceptionCommand}"
+          Content="Simulate Unhandled Exception (Log Test)"
+          Style="{StaticResource SecondaryButtonStyle}" />
       </StackPanel>
     </Border>
   </StackPanel>

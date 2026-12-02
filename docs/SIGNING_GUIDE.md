@@ -10,3 +10,4 @@ Unsigned Windows executables trigger Microsoft Defender SmartScreen warnings. Si
 - `SIMPLEDISK_TIMESTAMP_URL`: RFC 3161 timestamp server (default: `http://timestamp.digicert.com`).
 
 If `SIMPLEDISK_SIGN_PFX_PATH` is not set, `tools/build-release.ps1` produces unsigned release archives and generates `SHA256SUMS.txt`.
+

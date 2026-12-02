@@ -83,3 +83,4 @@ public sealed class Recommendation
 
     public bool PreselectedByDefault { get; }
 }
+

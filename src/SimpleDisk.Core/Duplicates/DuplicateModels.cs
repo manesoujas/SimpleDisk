@@ -78,3 +78,4 @@ public sealed class DuplicateScanResult
 
     public required TimeSpan Duration { get; init; }
 }
+

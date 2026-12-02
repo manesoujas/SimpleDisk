@@ -13,3 +13,4 @@
 - **Large Files & Junk Files:** Fast filtered large-file browser and 13 allowlist recommendation rules with plain-English *"Why is this recommended?"* and *"What happens if removed?"* explanations.
 - **Cleanup Assistant:** Dry-Run Preview on by default, Windows Recycle Bin on fixed drives, same-volume `.SimpleDisk_Quarantine` with one-click Restore on removable drives.
 - **Scan History & Trends:** Historical GB trend chart, two-snapshot folder/category delta comparison, and offline HTML/CSV report export with `%USERPROFILE%` anonymization.
+

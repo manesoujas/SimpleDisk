@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using SimpleDisk.Application.Abstractions;
 using SimpleDisk.Application.Models;
 using Wpf.Ui.Controls;
@@ -12,6 +13,7 @@ namespace SimpleDisk.Presentation.ViewModels;
 public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly INavigationService _navigationService;
+    private readonly ILogger<MainWindowViewModel> _logger;
     private readonly Dictionary<AppPage, PageViewModelBase> _pages;
     private readonly DashboardViewModel _dashboardViewModel;
     private readonly StorageAnalyzerViewModel _storageAnalyzerViewModel;
@@ -27,6 +29,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public MainWindowViewModel(
         INavigationService navigationService,
+        ILogger<MainWindowViewModel> logger,
         DashboardViewModel dashboardViewModel,
         StorageAnalyzerViewModel storageAnalyzerViewModel,
         DuplicateFinderViewModel duplicateFinderViewModel,
@@ -37,6 +40,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SettingsViewModel settingsViewModel)
     {
         _navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _dashboardViewModel = dashboardViewModel ?? throw new ArgumentNullException(nameof(dashboardViewModel));
         _storageAnalyzerViewModel = storageAnalyzerViewModel ?? throw new ArgumentNullException(nameof(storageAnalyzerViewModel));
         _duplicateFinderViewModel = duplicateFinderViewModel ?? throw new ArgumentNullException(nameof(duplicateFinderViewModel));
@@ -114,7 +118,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         _currentPageViewModel = dashboardViewModel;
         _navigationService.Navigated += OnNavigated;
-        _ = _dashboardViewModel.RefreshDashboardAsync();
+        FireAndForget(_dashboardViewModel.RefreshDashboardAsync(), nameof(DashboardViewModel.RefreshDashboardAsync));
+    }
+
+    private void FireAndForget(Task task, string operationName)
+    {
+        _ = task.ContinueWith(
+            t => _logger.LogError(t.Exception, "Unhandled exception in background page operation '{Operation}'.", operationName),
+            System.Threading.CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted,
+            TaskScheduler.Default);
     }
 
     public string ApplicationTitle { get; } = "SimpleDisk";
@@ -146,28 +159,28 @@ public sealed partial class MainWindowViewModel : ObservableObject
         switch (targetPage)
         {
             case AppPage.Dashboard:
-                _ = _dashboardViewModel.RefreshDashboardAsync();
+                FireAndForget(_dashboardViewModel.RefreshDashboardAsync(), "Dashboard.Refresh");
                 break;
             case AppPage.StorageAnalyzer:
-                _ = _storageAnalyzerViewModel.RefreshAnalysisAsync();
+                FireAndForget(_storageAnalyzerViewModel.RefreshAnalysisAsync(), "StorageAnalyzer.Refresh");
                 break;
             case AppPage.DuplicateFinder:
-                _ = _duplicateFinderViewModel.InitializeAsync();
+                FireAndForget(_duplicateFinderViewModel.InitializeAsync(), "DuplicateFinder.Initialize");
                 break;
             case AppPage.LargeFiles:
-                _ = _largeFilesViewModel.LoadLargeFilesAsync();
+                FireAndForget(_largeFilesViewModel.LoadLargeFilesAsync(), "LargeFiles.Load");
                 break;
             case AppPage.JunkFiles:
-                _ = _junkFilesViewModel.EvaluateJunkRulesAsync();
+                FireAndForget(_junkFilesViewModel.EvaluateJunkRulesAsync(), "JunkFiles.Evaluate");
                 break;
             case AppPage.CleanupAssistant:
-                _ = _cleanupAssistantViewModel.LoadCleanupAssistantAsync();
+                FireAndForget(_cleanupAssistantViewModel.LoadCleanupAssistantAsync(), "CleanupAssistant.Load");
                 break;
             case AppPage.ScanHistory:
-                _ = _scanHistoryViewModel.LoadHistoryAsync();
+                FireAndForget(_scanHistoryViewModel.LoadHistoryAsync(), "ScanHistory.Load");
                 break;
             case AppPage.Settings:
-                _ = _settingsViewModel.LoadAsync();
+                FireAndForget(_settingsViewModel.LoadAsync(), "Settings.Load");
                 break;
         }
     }

@@ -62,6 +62,8 @@ public sealed partial class FolderTreeItemViewModel : ObservableObject
 
     public bool IsPlaceholder { get; }
 
+    public FolderNode? BackingNode => _node;
+
     public FolderTreeItemViewModel? Parent { get; }
 
     public string Name { get; }

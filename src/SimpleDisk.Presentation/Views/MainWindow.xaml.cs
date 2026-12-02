@@ -1,5 +1,8 @@
 using System.ComponentModel;
+using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 using SimpleDisk.Application.Abstractions;
 using SimpleDisk.Presentation.ViewModels;
 using Wpf.Ui.Controls;
@@ -7,24 +10,96 @@ using Wpf.Ui.Controls;
 namespace SimpleDisk.Presentation.Views;
 
 /// <summary>
-/// Shell window for SimpleDisk. Handles window placement persistence only.
+/// Shell window for SimpleDisk. Handles window placement persistence and OS drive hotplug messages.
 /// </summary>
 public partial class MainWindow : FluentWindow
 {
+    private const int WmDeviceChange = 0x0219;
+    private const int DbtDeviceArrival = 0x8000;
+    private const int DbtDeviceRemoveComplete = 0x8004;
+    private const int DbtDevTypVolume = 0x00000002;
+    private const int DevBroadcastVolumeMinBytes = 16;
+    private const int DevBroadcastDeviceTypeOffset = 4;
+    private const int DevBroadcastUnitMaskOffset = 12;
+
     private readonly ISettingsService _settingsService;
+    private readonly IDriveService _driveService;
+    private HwndSource? _hwndSource;
 
     public MainWindow(
         MainWindowViewModel viewModel,
-        ISettingsService settingsService)
+        ISettingsService settingsService,
+        IDriveService driveService)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
+        _driveService = driveService ?? throw new ArgumentNullException(nameof(driveService));
 
         DataContext = viewModel;
         InitializeComponent();
 
         Loaded += OnLoadedAsync;
         Closing += OnClosing;
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle != nint.Zero)
+        {
+            _hwndSource = HwndSource.FromHwnd(handle);
+            _hwndSource?.AddHook(WndProc);
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        if (_hwndSource is not null)
+        {
+            _hwndSource.RemoveHook(WndProc);
+            _hwndSource = null;
+        }
+
+        base.OnClosed(e);
+    }
+
+    private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
+    {
+        if (msg == WmDeviceChange)
+        {
+            var eventCode = (int)wParam.ToInt64();
+            if (eventCode is DbtDeviceArrival or DbtDeviceRemoveComplete && lParam != nint.Zero)
+            {
+                var headerSize = Marshal.ReadInt32(lParam, 0);
+                if (headerSize >= DevBroadcastVolumeMinBytes)
+                {
+                    var deviceType = Marshal.ReadInt32(lParam, DevBroadcastDeviceTypeOffset);
+                    if (deviceType == DbtDevTypVolume)
+                    {
+                        var unitMask = unchecked((uint)Marshal.ReadInt32(lParam, DevBroadcastUnitMaskOffset));
+                        var driveLetter = ExtractDriveLetterFromMask(unitMask);
+                        _driveService.NotifyTopologyChanged(driveLetter);
+                    }
+                }
+            }
+        }
+
+        return nint.Zero;
+    }
+
+    private static char? ExtractDriveLetterFromMask(uint unitMask)
+    {
+        if (unitMask == 0)
+        {
+            return null;
+        }
+
+        var bitIndex = BitOperations.TrailingZeroCount(unitMask);
+        return bitIndex is >= 0 and < 26
+            ? (char)('A' + bitIndex)
+            : null;
     }
 
     private async void OnLoadedAsync(object sender, RoutedEventArgs e)
@@ -97,4 +172,3 @@ public partial class MainWindow : FluentWindow
                height <= SystemParameters.VirtualScreenHeight;
     }
 }
-

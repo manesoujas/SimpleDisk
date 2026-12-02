@@ -81,3 +81,4 @@ public sealed class ScanSnapshotRecord
     /// </summary>
     public string CategoryTotalsPayload { get; set; } = string.Empty;
 }
+

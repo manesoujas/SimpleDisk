@@ -12,7 +12,6 @@ public sealed class SqliteHashCacheStore : IHashCacheStore, IDisposable
 {
     private readonly IDbContextFactory<SimpleDiskDbContext> _dbContextFactory;
     private readonly SemaphoreSlim _writeLock = new(1, 1);
-    private bool _tableEnsured;
 
     public SqliteHashCacheStore(IDbContextFactory<SimpleDiskDbContext> dbContextFactory)
     {
@@ -141,43 +140,9 @@ public sealed class SqliteHashCacheStore : IHashCacheStore, IDisposable
         }
     }
 
-    private async Task EnsureTableAsync(CancellationToken cancellationToken)
+    private Task EnsureTableAsync(CancellationToken cancellationToken)
     {
-        if (_tableEnsured)
-        {
-            return;
-        }
-
-        await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            if (_tableEnsured)
-            {
-                return;
-            }
-
-            await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-            await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-            await db.Database.ExecuteSqlRawAsync(
-                """
-                CREATE TABLE IF NOT EXISTS FileHashCache (
-                    VolumeId TEXT NOT NULL,
-                    RelativePath TEXT NOT NULL,
-                    SizeBytes INTEGER NOT NULL,
-                    LastModifiedTicks INTEGER NOT NULL,
-                    HashHex TEXT NOT NULL,
-                    UpdatedAtUtc TEXT NOT NULL,
-                    PRIMARY KEY (VolumeId, RelativePath)
-                );
-                """,
-                cancellationToken).ConfigureAwait(false);
-
-            _tableEnsured = true;
-        }
-        finally
-        {
-            _writeLock.Release();
-        }
+        return SqliteDatabaseInitializer.EnsureInitializedAsync(_dbContextFactory, cancellationToken);
     }
 
     public void Dispose()

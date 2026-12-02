@@ -1,3 +1,4 @@
+using SimpleDisk.Core.Enums;
 using SimpleDisk.Core.Formatting;
 using SimpleDisk.Core.Models;
 
@@ -21,7 +22,17 @@ public sealed class DriveCardViewModel
 
     public string DriveLetter => Drive.DriveLetter;
 
-    public string KindBadge => Drive.Kind.ToString();
+    public string KindBadge => Drive.BusKind switch
+    {
+        StorageBusKind.Nvme => $"{Drive.Kind} • NVMe",
+        StorageBusKind.Sata => $"{Drive.Kind} • SATA",
+        StorageBusKind.Usb => $"{Drive.Kind} • USB",
+        StorageBusKind.Sd => $"{Drive.Kind} • SD",
+        StorageBusKind.Raid => $"{Drive.Kind} • RAID",
+        StorageBusKind.Scsi => $"{Drive.Kind} • SCSI",
+        StorageBusKind.Virtual => $"{Drive.Kind} • Virtual",
+        _ => Drive.Kind.ToString()
+    };
 
     public string FileSystemBadge => Drive.FileSystem;
 

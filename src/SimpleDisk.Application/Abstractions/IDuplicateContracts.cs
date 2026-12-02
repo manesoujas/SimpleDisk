@@ -45,3 +45,4 @@ public interface IDuplicateDetector
 
     void CancelCurrentScan();
 }
+

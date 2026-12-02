@@ -298,9 +298,19 @@ public sealed partial class DuplicateFinderViewModel : PageViewModelBase
             SelectedSizePreset = matchingPreset;
         }
 
+        // If a previous scan result already exists, display it without re-scanning.
+        // Do NOT auto-start a new scan — duplicate scans are slow (SHA-256 hashing) and should
+        // only run when the user explicitly clicks 'Run Duplicate Scan'.
         if (_duplicateDetector.LatestResult is not null && Groups.Count == 0)
         {
             ApplyResult(_duplicateDetector.LatestResult);
+        }
+        else if (Groups.Count == 0)
+        {
+            var hasSession = _scanService.LatestSession is not null;
+            FeedbackMessage = hasSession
+                ? "Drive scan indexed. Click 'Run Duplicate Scan' to start the multi-stage duplicate detection pipeline."
+                : "Please scan a drive or folder on the Dashboard first, then click 'Run Duplicate Scan'.";
         }
     }
 

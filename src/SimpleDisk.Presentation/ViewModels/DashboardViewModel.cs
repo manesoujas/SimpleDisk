@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using SimpleDisk.Application.Abstractions;
 using SimpleDisk.Application.Models;
@@ -29,6 +30,7 @@ public sealed partial class DashboardViewModel : PageViewModelBase
     private readonly IDuplicateDetector _duplicateDetector;
     private readonly IQuarantineStore _quarantineStore;
     private readonly ISettingsService _settingsService;
+    private readonly ILogger<DashboardViewModel> _logger;
 
     [ObservableProperty]
     private bool _isScanning;
@@ -80,7 +82,8 @@ public sealed partial class DashboardViewModel : PageViewModelBase
         IRecommendationEngine recommendationEngine,
         IDuplicateDetector duplicateDetector,
         IQuarantineStore quarantineStore,
-        ISettingsService settingsService)
+        ISettingsService settingsService,
+        ILogger<DashboardViewModel> logger)
         : base(
             pageKey: AppPage.Dashboard,
             title: "Dashboard",
@@ -100,6 +103,7 @@ public sealed partial class DashboardViewModel : PageViewModelBase
         _duplicateDetector = duplicateDetector ?? throw new ArgumentNullException(nameof(duplicateDetector));
         _quarantineStore = quarantineStore ?? throw new ArgumentNullException(nameof(quarantineStore));
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
         Drives = [];
         Insights = [];
@@ -332,11 +336,25 @@ public sealed partial class DashboardViewModel : PageViewModelBase
             var session = await _scanService.StartScanAsync(targetDrive, progress).ConfigureAwait(true);
             var analysis = await _storageAnalyzer.AnalyzeAsync(session).ConfigureAwait(true);
 
-            // Persist compact scan snapshot for Phase 7 trends & comparison
-            var snapshot = _insightEngine.CreateSnapshotRecord(session, analysis);
-            await _snapshotStore.SaveSnapshotAsync(snapshot).ConfigureAwait(true);
+            // Persist compact scan snapshot for trends & comparison
+            try
+            {
+                var snapshot = _insightEngine.CreateSnapshotRecord(session, analysis);
+                await _snapshotStore.SaveSnapshotAsync(snapshot).ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                // Non-fatal: snapshot persistence should not interrupt the scan experience
+                _logger.LogWarning(ex, "Failed to persist scan snapshot for session {SessionId}.", session.Id);
+            }
 
             ApplyCompletedSessionBanner(session);
+        }
+        catch (Exception ex)
+        {
+            ScanStatusTitle = $"Scan Error — {targetDrive.DisplayName}";
+            ScanStatusSubtitle = ex.Message;
+            IsPartialScanBanner = true;
         }
         finally
         {
@@ -440,7 +458,17 @@ public sealed partial class DashboardViewModel : PageViewModelBase
         var app = System.Windows.Application.Current;
         if (app?.Dispatcher is not null)
         {
-            _ = app.Dispatcher.InvokeAsync(async () => await RefreshDashboardAsync().ConfigureAwait(true));
+            _ = app.Dispatcher.InvokeAsync(async () =>
+            {
+                try
+                {
+                    await RefreshDashboardAsync().ConfigureAwait(true);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to refresh Dashboard after drive change.");
+                }
+            });
         }
     }
 }

@@ -38,3 +38,4 @@ public sealed record ScanComparisonReport(
     long TotalBytesDelta,
     IReadOnlyList<ScanComparisonDiffItem> FolderDeltas,
     IReadOnlyList<ScanComparisonDiffItem> CategoryDeltas);
+

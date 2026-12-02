@@ -91,3 +91,4 @@ public static partial class Win32HardLinkDetector
         }
     }
 }
+
